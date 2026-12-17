@@ -20,6 +20,7 @@
     <ProjectReference Include="..\CookMartin.Data\CookMartin.Data.csproj" />
     <ProjectReference Include="..\CookMartin.NoteCard\CookMartin.NoteCard.csproj" />
     <ProjectReference Include="..\CookMartin.Oscar\CookMartin.Oscar.csproj" />
+    <ProjectReference Include="..\CookMartin.Trivia\CookMartin.Trivia.csproj" />
   </ItemGroup>
 
 </Project>
