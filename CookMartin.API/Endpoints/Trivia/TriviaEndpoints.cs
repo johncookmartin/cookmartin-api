@@ -43,7 +43,7 @@ public static class TriviaEndpoints
             }, logger))
             .WithName("JoinTrivia");
 
-        group.MapGet("players/{playerId:guid}/state", (Guid playerId, [FromQuery] Guid deviceToken, ITriviaService trivia) =>
+        group.MapGet("players/{playerId:guid}/state", (Guid playerId, [FromHeader(Name = "X-Device-Token")] Guid deviceToken, ITriviaService trivia) =>
             Read(() => trivia.GetPlayerStateAsync(playerId, deviceToken), logger))
             .WithName("GetTriviaPlayerState");
 
