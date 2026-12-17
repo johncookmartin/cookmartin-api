@@ -15,6 +15,8 @@ public static class TriviaEndpoints
 
     public static void MapTriviaEndpoints(this WebApplication app)
     {
+        var logger = app.Logger;
+
         var group = app.MapGroup("/trivia")
             .AllowAnonymous()
             .WithTags("Trivia");
@@ -24,118 +26,96 @@ public static class TriviaEndpoints
             .WithTags("Trivia");
 
         group.MapGet("display/state", (ITriviaService trivia) =>
-            Read(() => trivia.GetDisplayStateAsync()))
+            Read(() => trivia.GetDisplayStateAsync(), logger))
             .WithName("GetTriviaDisplayState");
 
         group.MapPost("display/media-status", (MediaStatusRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(() => trivia.SetMediaStatusAsync(request.Position, request.Status), hub, AnswersChanged))
+            Mutate(() => trivia.SetMediaStatusAsync(request.Position, request.Status), hub, AnswersChanged, logger))
             .WithName("SetTriviaMediaStatus");
 
-        group.MapPost("players", async (JoinRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-        {
-            try
+        group.MapPost("players", (JoinRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
+            Read(async () =>
             {
                 var result = await trivia.JoinAsync(request.Name, request.Avatar, request.ConfirmRejoin);
                 if (result.PlayerId is not null)
                     await hub.Clients.All.SendAsync(GameChanged);
-                return Results.Ok(new { ok = true, data = result });
-            }
-            catch (Exception ex)
-            {
-                return Fail(ex);
-            }
-        })
-        .WithName("JoinTrivia");
+                return result;
+            }, logger))
+            .WithName("JoinTrivia");
 
         group.MapGet("players/{playerId:guid}/state", (Guid playerId, [FromQuery] Guid deviceToken, ITriviaService trivia) =>
-            Read(() => trivia.GetPlayerStateAsync(playerId, deviceToken)))
+            Read(() => trivia.GetPlayerStateAsync(playerId, deviceToken), logger))
             .WithName("GetTriviaPlayerState");
 
         group.MapPut("answers", (SaveAnswerRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(() => trivia.SaveAnswerAsync(request.PlayerId, request.DeviceToken, request.SlideId, request.Value), hub, AnswersChanged))
+            Mutate(() => trivia.SaveAnswerAsync(request.PlayerId, request.DeviceToken, request.SlideId, request.Value), hub, AnswersChanged, logger))
             .WithName("SaveTriviaAnswer");
 
         group.MapGet("games/{gameId:int}/results", (int gameId, ITriviaService trivia) =>
-            Read(() => trivia.GetGameResultsAsync(gameId)))
+            Read(() => trivia.GetGameResultsAsync(gameId), logger))
             .WithName("GetTriviaGameResults");
 
         group.MapGet("winners", (ITriviaService trivia) =>
-            Read(() => trivia.GetWinnersBoardAsync()))
+            Read(() => trivia.GetWinnersBoardAsync(), logger))
             .WithName("GetTriviaWinners");
 
         hostGroup.MapGet("state", (ITriviaService trivia) =>
-            Read(() => trivia.GetHostStateAsync()))
+            Read(() => trivia.GetHostStateAsync(), logger))
             .WithName("GetTriviaHostState");
 
         hostGroup.MapGet("decks", (ITriviaService trivia) =>
-            Read(() => trivia.GetDecksAsync()))
+            Read(() => trivia.GetDecksAsync(), logger))
             .WithName("GetTriviaDecks");
 
-        hostGroup.MapPost("decks", async (DeckDefinition deck, ITriviaService trivia) =>
-        {
-            try
-            {
-                var deckId = await trivia.ImportDeckAsync(deck);
-                return Results.Ok(new { ok = true, data = new { deckId } });
-            }
-            catch (Exception ex)
-            {
-                return Fail(ex);
-            }
-        })
-        .WithName("ImportTriviaDeck");
+        hostGroup.MapPost("decks", (DeckDefinition deck, ITriviaService trivia) =>
+            Read(async () => new { deckId = await trivia.ImportDeckAsync(deck) }, logger))
+            .WithName("ImportTriviaDeck");
 
-        hostGroup.MapPost("games", async (StartGameRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-        {
-            try
+        hostGroup.MapPost("games", (StartGameRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
+            Read(async () =>
             {
                 var gameId = await trivia.StartGameAsync(request.DeckId);
                 await hub.Clients.All.SendAsync(GameChanged);
-                return Results.Ok(new { ok = true, data = new { gameId } });
-            }
-            catch (Exception ex)
-            {
-                return Fail(ex);
-            }
-        })
-        .WithName("StartTriviaGame");
+                return new { gameId };
+            }, logger))
+            .WithName("StartTriviaGame");
 
         hostGroup.MapPost("next", (ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(trivia.NextAsync, hub, GameChanged)).WithName("TriviaNext");
+            Mutate(trivia.NextAsync, hub, GameChanged, logger)).WithName("TriviaNext");
 
         hostGroup.MapPost("previous", (ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(trivia.PreviousAsync, hub, GameChanged)).WithName("TriviaPrevious");
+            Mutate(trivia.PreviousAsync, hub, GameChanged, logger)).WithName("TriviaPrevious");
 
         hostGroup.MapPost("lock-round", (ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(trivia.LockRoundAsync, hub, GameChanged)).WithName("TriviaLockRound");
+            Mutate(trivia.LockRoundAsync, hub, GameChanged, logger)).WithName("TriviaLockRound");
 
         hostGroup.MapPost("recap", (ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(trivia.StartRecapAsync, hub, GameChanged)).WithName("TriviaRecap");
+            Mutate(trivia.StartRecapAsync, hub, GameChanged, logger)).WithName("TriviaRecap");
 
         hostGroup.MapPost("scoreboard", (ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(trivia.ShowScoreboardAsync, hub, GameChanged)).WithName("TriviaScoreboard");
+            Mutate(trivia.ShowScoreboardAsync, hub, GameChanged, logger)).WithName("TriviaScoreboard");
 
         hostGroup.MapPost("end", (ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(trivia.EndGameAsync, hub, GameChanged)).WithName("TriviaEnd");
+            Mutate(trivia.EndGameAsync, hub, GameChanged, logger)).WithName("TriviaEnd");
 
         hostGroup.MapPost("winners", (ShowWinnersRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(() => trivia.SetShowWinnersAsync(request.Show), hub, GameChanged))
+            Mutate(() => trivia.SetShowWinnersAsync(request.Show), hub, GameChanged, logger))
             .WithName("TriviaShowWinners");
 
         hostGroup.MapPost("media", (MediaCommandRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(() => trivia.SetMediaCommandAsync(request.Command), hub, GameChanged))
+            Mutate(() => trivia.SetMediaCommandAsync(request.Command), hub, GameChanged, logger))
             .WithName("TriviaMediaCommand");
 
         hostGroup.MapPut("grades/{playerId:guid}/{slideId:int}", (Guid playerId, int slideId, OverrideGradeRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(() => trivia.OverrideGradeAsync(playerId, slideId, request.Points), hub, GameChanged))
+            Mutate(() => trivia.OverrideGradeAsync(playerId, slideId, request.Points), hub, GameChanged, logger))
             .WithName("TriviaOverrideGrade");
 
         hostGroup.MapDelete("players/{playerId:guid}", (Guid playerId, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(() => trivia.RemovePlayerAsync(playerId), hub, GameChanged))
+            Mutate(() => trivia.RemovePlayerAsync(playerId), hub, GameChanged, logger))
             .WithName("TriviaRemovePlayer");
     }
 
-    private static async Task<IResult> Read<T>(Func<Task<T>> read)
+    private static async Task<IResult> Read<T>(Func<Task<T>> read, ILogger logger)
     {
         try
         {
@@ -143,11 +123,11 @@ public static class TriviaEndpoints
         }
         catch (Exception ex)
         {
-            return Fail(ex);
+            return Fail(ex, logger);
         }
     }
 
-    private static async Task<IResult> Mutate(Func<Task> action, IHubContext<TriviaHub> hub, string hubEvent)
+    private static async Task<IResult> Mutate(Func<Task> action, IHubContext<TriviaHub> hub, string hubEvent, ILogger logger)
     {
         try
         {
@@ -157,16 +137,23 @@ public static class TriviaEndpoints
         }
         catch (Exception ex)
         {
-            return Fail(ex);
+            return Fail(ex, logger);
         }
     }
 
-    private static IResult Fail(Exception ex) => ex switch
+    private static IResult Fail(Exception ex, ILogger logger) => ex switch
     {
         DeckValidationException deck => Results.BadRequest(new { ok = false, error = "Invalid deck", errors = deck.Errors }),
         SqlException { Number: >= 50001 and <= 50099 } => Results.Conflict(new { ok = false, error = ex.Message }),
         SqlException { Number: 2601 or 2627 } => Results.Conflict(new { ok = false, error = "Already exists, try again" }),
         InvalidOperationException => Results.Conflict(new { ok = false, error = ex.Message }),
-        _ => Results.BadRequest(new { ok = false, error = ex.Message })
+        ArgumentException => Results.BadRequest(new { ok = false, error = ex.Message }),
+        _ => ServerError(ex, logger)
     };
+
+    private static IResult ServerError(Exception ex, ILogger logger)
+    {
+        logger.LogError(ex, "Trivia request failed");
+        return Results.Json(new { ok = false, error = "Server error, try again" }, statusCode: StatusCodes.Status500InternalServerError);
+    }
 }
