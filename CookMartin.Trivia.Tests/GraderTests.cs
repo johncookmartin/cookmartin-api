@@ -31,6 +31,14 @@ public class GraderTests
     }
 
     [Fact]
+    public void FreeText_OneExtraChar_Matches()
+    {
+        Assert.True(AnswerMatcher.IsFreeTextMatch("Jawss", "Jaws", []));
+        Assert.True(AnswerMatcher.IsFreeTextMatch("Jaaws", "Jaws", []));
+        Assert.False(AnswerMatcher.IsFreeTextMatch("Jaaaws", "Jaws", []));
+    }
+
+    [Fact]
     public void FreeText_TwoCharTypo_DoesNotMatch() =>
         Assert.False(AnswerMatcher.IsFreeTextMatch("Fellowship of the Rxxg", "The Fellowship of the Ring", []));
 

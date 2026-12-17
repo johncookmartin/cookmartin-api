@@ -205,4 +205,54 @@ public class TriviaServiceTests
         Assert.Equal(2, annAnswer.AutoPoints);
         Assert.True(annAnswer.IsMatched);
     }
+
+    // ---- B11: scoring views ----
+
+    [Fact]
+    public async Task Scoreboard_CountsLockedRoundsOnly()
+    {
+        var (ann, _) = await PlayLockedRoundOneAsync();
+        await _service.StartRecapAsync();
+        await _service.ShowScoreboardAsync();
+        await AdvanceToAsync(FreeText);
+        await AnswerAsync(ann, FreeText, "Jaws");
+        _repo.Answers.Single(a => a.Answer.SlideId == FreeText).Answer.AutoPoints = 2;
+        await _service.EndGameAsync();
+
+        var board = (await _service.GetDisplayStateAsync()).Scoreboard!;
+
+        Assert.Equal(3, board.Single(r => r.PlayerId == ann.Id).TotalPoints);
+    }
+
+    [Fact]
+    public async Task Recap_ShowsEachPlayersResult_AndTheCorrectCount()
+    {
+        await StartGameAsync();
+        var ann = await JoinAsync("Ann");
+        var bob = await JoinAsync("Bob");
+        var cid = await JoinAsync("Cid");
+        await AdvanceToAsync(MultipleChoice);
+        await AnswerAsync(ann, MultipleChoice, "A");
+        await AnswerAsync(bob, MultipleChoice, "B");
+        await AdvanceToAsync(Number);
+        await AnswerAsync(bob, Number, "1980");
+        await AnswerAsync(ann, Number, "2000");
+        await _service.LockRoundAsync();
+        await _service.OverrideGradeAsync(bob.Id, Number, 1);
+
+        await _service.StartRecapAsync();
+        var display = await _service.GetDisplayStateAsync();
+        Assert.Equal(MultipleChoice, display.Recap!.Slide.SlideId);
+        Assert.Equal(1, display.Recap.CorrectCount);
+        Assert.Equal("right", (await _service.GetPlayerStateAsync(ann.Id, ann.Token)).Recap!.Result);
+        Assert.Equal("wrong", (await _service.GetPlayerStateAsync(bob.Id, bob.Token)).Recap!.Result);
+        Assert.Equal("none", (await _service.GetPlayerStateAsync(cid.Id, cid.Token)).Recap!.Result);
+
+        await _service.NextAsync();
+        var bobRecap = (await _service.GetPlayerStateAsync(bob.Id, bob.Token)).Recap!;
+        Assert.Equal(Number, bobRecap.Slide.SlideId);
+        Assert.Equal("partial", bobRecap.Result);
+        Assert.Equal(1, bobRecap.Points);
+        Assert.Equal(0, (await _service.GetDisplayStateAsync()).Recap!.CorrectCount);
+    }
 }
