@@ -45,7 +45,8 @@ public sealed record GradingRow(
     string Value,
     decimal? AutoPoints,
     bool? IsMatched,
-    decimal? OverridePoints);
+    decimal? OverridePoints,
+    decimal Points);
 
 public sealed record HostState(
     DisplayState Display,

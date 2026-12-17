@@ -105,7 +105,7 @@ internal sealed class GameSnapshot
             .OrderBy(x => x.Slide.Position)
             .ThenBy(x => PlayerName(x.Answer.PlayerId), StringComparer.OrdinalIgnoreCase)
             .Select(x => new GradingRow(x.Answer.PlayerId, PlayerName(x.Answer.PlayerId), x.Slide.SlideId, x.Slide.RoundNumber,
-                x.Slide.Text ?? "", x.Answer.Value, x.Answer.AutoPoints, x.Answer.IsMatched, x.Answer.OverridePoints))
+                x.Slide.Text ?? "", x.Answer.Value, x.Answer.AutoPoints, x.Answer.IsMatched, x.Answer.OverridePoints, x.Slide.Points ?? 1))
             .ToList();
         return new HostState(
             Display(winnersBoard),
