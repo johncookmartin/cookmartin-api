@@ -21,7 +21,7 @@ public sealed record RecapItem(SlideView Slide, string CorrectAnswer, int Correc
 
 public sealed record PlayerTick(Guid PlayerId, string Name, string Avatar, bool HasAnswered);
 
-/// <summary>Media control state; <see cref="Status"/> is null when it was reported for another slide.</summary>
+/// <summary>The host's latest media command and the display's media status for the current slide.</summary>
 public sealed record MediaState(int Seq, string? Command, string? Status);
 
 public sealed record DisplayState(
@@ -58,7 +58,7 @@ public sealed record HostState(
 
 public sealed record MyAnswer(int SlideId, string Value);
 
-/// <summary>A player's recap of one question; <see cref="Result"/> is right, partial, wrong or none.</summary>
+/// <summary>A player's recap of one question: their answer, the points earned and how it graded.</summary>
 public sealed record MyRecap(SlideView Slide, string CorrectAnswer, string? MyValue, decimal Points, string Result);
 
 public sealed record PlayerState(
@@ -73,7 +73,7 @@ public sealed record PlayerState(
     MyRecap? Recap,
     ScoreboardRow? Me);
 
-/// <summary>Outcome is Joined, Rejoined or NameExists.</summary>
+/// <summary>The outcome of a join, with the player's id and device token when one was issued.</summary>
 public sealed record JoinResult(string Outcome, Guid? PlayerId, Guid? DeviceToken);
 
 public sealed record FinalResults(int GameId, string DeckTitle, IReadOnlyList<ScoreboardRow> Rows, IReadOnlyList<ScoreboardRow> Winners);

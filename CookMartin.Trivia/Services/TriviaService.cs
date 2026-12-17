@@ -66,7 +66,7 @@ public class TriviaService : ITriviaService
 
     public Task NextAsync() => MoveAsync(s => GameFlow.Next(s.Flow, s.SlideRefs, s.Locked, s.Shown));
 
-    public Task PreviousAsync() => MoveAsync(s => GameFlow.Previous(s.Flow, s.SlideRefs, s.Locked, s.Shown));
+    public Task PreviousAsync() => MoveAsync(s => GameFlow.Previous(s.Flow, s.SlideRefs, s.Shown));
 
     public Task StartRecapAsync() => MoveAsync(s => GameFlow.StartRecap(s.Flow, s.SlideRefs, s.Locked, s.Shown));
 
@@ -275,7 +275,7 @@ public class TriviaService : ITriviaService
 
     private static SlideDto ToSlideDto(SlideDefinition slide, int deckId, int position, int roundNumber)
     {
-        var isQuestion = slide.Kind == GameSnapshot.QuestionKind;
+        var isQuestion = slide.Kind == DeckValidator.QuestionKind;
         return new SlideDto
         {
             DeckId = deckId,

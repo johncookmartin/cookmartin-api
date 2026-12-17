@@ -4,7 +4,7 @@ namespace CookMartin.Trivia.Decks;
 
 public static class DeckValidator
 {
-    private const string QuestionKind = "question";
+    public const string QuestionKind = "question";
     private const string InfoKind = "info";
     private const int DeckTitleMax = 200, SlideTitleMax = 300, TextMax = 2000, UrlMax = 1000, AnswerMax = 500;
 

@@ -11,9 +11,7 @@ namespace CookMartin.Trivia.Services;
 /// <summary>One game's persisted state, read once, with the role views built from it.</summary>
 internal sealed class GameSnapshot
 {
-    public const string QuestionKind = "question";
     public const string RoundTitleKind = "roundTitle";
-    private const string FreeTextType = "freeText";
 
     public static readonly DisplayState EmptyDisplay =
         new(null, GamePhase.Lobby, null, [], new MediaState(0, null, null), null, null, null, false, null, false);
@@ -33,7 +31,7 @@ internal sealed class GameSnapshot
     {
         Game = game;
         Slides = slides.OrderBy(s => s.Position).ToList();
-        SlideRefs = Slides.Select(s => new SlideRef(s.Position, s.RoundNumber, s.Kind == QuestionKind)).ToList();
+        SlideRefs = Slides.Select(s => new SlideRef(s.Position, s.RoundNumber, s.Kind == DeckValidator.QuestionKind)).ToList();
         Shown = shown.ToHashSet();
         Locked = locks.Select(l => l.RoundNumber).ToHashSet();
         Players = players.ToList();
@@ -41,13 +39,16 @@ internal sealed class GameSnapshot
         _slideById = Slides.ToDictionary(s => s.SlideId);
     }
 
-    public static async Task<GameSnapshot> LoadAsync(ITriviaRepository repo, GameDto game) => new(
-        game,
-        await repo.GetSlidesByDeckAsync(game.DeckId),
-        await repo.GetShownSlidesAsync(game.GameId),
-        await repo.GetRoundLocksAsync(game.GameId),
-        await repo.GetPlayersAsync(game.GameId),
-        await repo.GetAnswersAsync(game.GameId));
+    public static async Task<GameSnapshot> LoadAsync(ITriviaRepository repo, GameDto game)
+    {
+        var slides = repo.GetSlidesByDeckAsync(game.DeckId);
+        var shown = repo.GetShownSlidesAsync(game.GameId);
+        var locks = repo.GetRoundLocksAsync(game.GameId);
+        var players = repo.GetPlayersAsync(game.GameId);
+        var answers = repo.GetAnswersAsync(game.GameId);
+        await Task.WhenAll(slides, shown, locks, players, answers);
+        return new(game, slides.Result, shown.Result, locks.Result, players.Result, answers.Result);
+    }
 
     public FlowState Flow => new(Game.Phase, Game.CurrentPosition, Game.RecapPosition);
     public int CurrentRound => GameFlow.CurrentRound(Flow, SlideRefs);
@@ -55,7 +56,7 @@ internal sealed class GameSnapshot
     public SlideDto? SlideById(int slideId) => _slideById.GetValueOrDefault(slideId);
 
     /// <summary>Question slides the display has shown, in deck order.</summary>
-    public IEnumerable<SlideDto> ShownQuestions => Slides.Where(s => s.Kind == QuestionKind && Shown.Contains(s.Position));
+    public IEnumerable<SlideDto> ShownQuestions => Slides.Where(s => s.Kind == DeckValidator.QuestionKind && Shown.Contains(s.Position));
 
     public static QuestionType? TypeOf(SlideDto s) => s.QuestionType is { } type ? DeckValidator.ParseType(type) : null;
 
@@ -80,7 +81,7 @@ internal sealed class GameSnapshot
     public DisplayState Display(WinnersBoard? winnersBoard)
     {
         var active = ActiveSlide;
-        var answeredIds = Game.Phase == GamePhase.Slides && active?.Kind == QuestionKind
+        var answeredIds = Game.Phase == GamePhase.Slides && active?.Kind == DeckValidator.QuestionKind
             ? AnswersFor(active.SlideId).Select(a => a.PlayerId).ToHashSet()
             : [];
         var board = PhaseBoard();
@@ -104,10 +105,10 @@ internal sealed class GameSnapshot
     public HostState Host(WinnersBoard? winnersBoard)
     {
         var active = ActiveSlide;
-        var question = active?.Kind == QuestionKind ? active : null;
+        var question = active?.Kind == DeckValidator.QuestionKind ? active : null;
         var grading = Answers
             .Select(a => (Answer: a, Slide: _slideById[a.SlideId]))
-            .Where(x => Locked.Contains(x.Slide.RoundNumber) && x.Slide.QuestionType == FreeTextType)
+            .Where(x => Locked.Contains(x.Slide.RoundNumber) && TypeOf(x.Slide) == QuestionType.FreeText)
             .OrderBy(x => x.Slide.Position)
             .ThenBy(x => PlayerName(x.Answer.PlayerId), StringComparer.OrdinalIgnoreCase)
             .Select(x => new GradingRow(x.Answer.PlayerId, PlayerName(x.Answer.PlayerId), x.Slide.SlideId, x.Slide.RoundNumber,

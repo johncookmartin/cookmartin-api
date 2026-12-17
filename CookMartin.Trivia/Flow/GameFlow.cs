@@ -42,7 +42,7 @@ public static class GameFlow
         }
     }
 
-    public static FlowState Previous(FlowState s, IReadOnlyList<SlideRef> slides, IReadOnlySet<int> lockedRounds, IReadOnlySet<int> shownPositions)
+    public static FlowState Previous(FlowState s, IReadOnlyList<SlideRef> slides, IReadOnlySet<int> shownPositions)
     {
         var round = CurrentRound(s, slides);
         switch (s.Phase)

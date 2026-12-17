@@ -4,7 +4,6 @@ namespace CookMartin.Trivia.Tests;
 
 public class GameFlowTests
 {
-    // Round 1: 1 title, 2-4 questions, 5 info. Round 2: 6 title, 7 question.
     private static readonly IReadOnlyList<SlideRef> Slides =
     [
         new(1, 1, false), new(2, 1, true), new(3, 1, true), new(4, 1, true), new(5, 1, false),
@@ -40,13 +39,13 @@ public class GameFlowTests
 
     [Fact]
     public void Previous_WithinRound_GoesBack() =>
-        Assert.Equal(At(GamePhase.Slides, 2), GameFlow.Previous(At(GamePhase.Slides, 3), Slides, None, None));
+        Assert.Equal(At(GamePhase.Slides, 2), GameFlow.Previous(At(GamePhase.Slides, 3), Slides, None));
 
     [Fact]
     public void Previous_AtRoundStart_NoOp()
     {
         var s = At(GamePhase.Slides, 6);
-        Assert.Equal(s, GameFlow.Previous(s, Slides, None, None));
+        Assert.Equal(s, GameFlow.Previous(s, Slides, None));
     }
 
     [Theory]
@@ -56,7 +55,7 @@ public class GameFlowTests
     public void Previous_InLobbyScoreboardOrFinal_NoOp(string phase, int pos)
     {
         var s = At(phase, pos);
-        Assert.Equal(s, GameFlow.Previous(s, Slides, None, None));
+        Assert.Equal(s, GameFlow.Previous(s, Slides, None));
     }
 
     [Fact]
@@ -97,9 +96,9 @@ public class GameFlowTests
     {
         var shown = Set(2, 3);
         var s = At(GamePhase.Recap, 5, 3);
-        s = GameFlow.Previous(s, Slides, Set(1), shown);
+        s = GameFlow.Previous(s, Slides, shown);
         Assert.Equal(At(GamePhase.Recap, 5, 2), s);
-        Assert.Equal(s, GameFlow.Previous(s, Slides, Set(1), shown));
+        Assert.Equal(s, GameFlow.Previous(s, Slides, shown));
     }
 
     [Fact]
