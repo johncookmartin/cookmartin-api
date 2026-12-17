@@ -26,6 +26,7 @@ public interface ITriviaRepository
     Task RotateDeviceTokenAsync(IWriteDb writeDb, Guid playerId, Guid deviceToken, string avatar);
     Task UpsertAnswerAsync(IWriteDb writeDb, Guid playerId, Guid deviceToken, int slideId, string value);
     Task<IEnumerable<AnswerDto>> GetAnswersAsync(int gameId);
+    Task<IEnumerable<AnswerDto>> GetAnswersAsync(IWriteDb writeDb, int gameId);
     Task SetAutoGradeAsync(IWriteDb writeDb, Guid playerId, int slideId, decimal autoPoints, bool isMatched);
     Task SetOverrideGradeAsync(IWriteDb writeDb, Guid playerId, int slideId, decimal? overridePoints);
     Task<IEnumerable<int>> GetShownSlidesAsync(int gameId);

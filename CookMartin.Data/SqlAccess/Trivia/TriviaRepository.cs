@@ -213,6 +213,14 @@ public class TriviaRepository : ITriviaRepository
         return await _readDb.QueryAsync<AnswerDto, DynamicParameters>("trivia.stp_GetAnswers", parameters);
     }
 
+    public async Task<IEnumerable<AnswerDto>> GetAnswersAsync(IWriteDb writeDb, int gameId)
+    {
+        var parameters = new DynamicParameters();
+        parameters.Add("@GameId", gameId);
+
+        return await writeDb.QueryAsync<AnswerDto, DynamicParameters>("trivia.stp_GetAnswers", parameters);
+    }
+
     public async Task SetAutoGradeAsync(IWriteDb writeDb, Guid playerId, int slideId, decimal autoPoints, bool isMatched)
     {
         var parameters = new DynamicParameters();
