@@ -1,0 +1,34 @@
+using CookMartin.Data.Interfaces;
+using CookMartin.Data.Models.Trivia;
+
+namespace CookMartin.Data.SqlAccess.Trivia.Interfaces;
+
+public interface ITriviaRepository
+{
+    Task<int> CreateDeckAsync(IWriteDb writeDb, string title);
+    Task CreateSlideAsync(IWriteDb writeDb, SlideDto slide);
+    Task<IEnumerable<DeckDto>> GetDecksAsync();
+    Task<IEnumerable<SlideDto>> GetSlidesByDeckAsync(int deckId);
+    Task<int> CreateGameAsync(IWriteDb writeDb, int deckId);
+    Task<GameDto?> GetActiveGameAsync();
+    Task<GameDto?> GetGameAsync(int gameId);
+    Task<IEnumerable<GameDto>> GetRecentGamesAsync(DateTime sinceUtc);
+    Task EndGameAsync(IWriteDb writeDb, int gameId);
+    Task UpdateGameFlowAsync(IWriteDb writeDb, int gameId, string phase, int currentPosition, int? recapPosition);
+    Task SetShowWinnersAsync(IWriteDb writeDb, int gameId, bool showWinners);
+    Task SetMediaCommandAsync(IWriteDb writeDb, int gameId, string command);
+    Task SetMediaStatusAsync(IWriteDb writeDb, int gameId, int position, string status);
+    Task CreatePlayerAsync(IWriteDb writeDb, Guid playerId, int gameId, string name, string avatar, Guid deviceToken);
+    Task<PlayerDto?> GetPlayerAsync(Guid playerId);
+    Task<PlayerDto?> GetPlayerByNameAsync(int gameId, string name);
+    Task<IEnumerable<PlayerDto>> GetPlayersAsync(int gameId);
+    Task RemovePlayerAsync(IWriteDb writeDb, Guid playerId);
+    Task RotateDeviceTokenAsync(IWriteDb writeDb, Guid playerId, Guid deviceToken, string avatar);
+    Task UpsertAnswerAsync(IWriteDb writeDb, Guid playerId, Guid deviceToken, int slideId, string value);
+    Task<IEnumerable<AnswerDto>> GetAnswersAsync(int gameId);
+    Task SetAutoGradeAsync(IWriteDb writeDb, Guid playerId, int slideId, decimal autoPoints, bool isMatched);
+    Task SetOverrideGradeAsync(IWriteDb writeDb, Guid playerId, int slideId, decimal? overridePoints);
+    Task<IEnumerable<int>> GetShownSlidesAsync(int gameId);
+    Task LockRoundAsync(IWriteDb writeDb, int gameId, int roundNumber);
+    Task<IEnumerable<RoundLockDto>> GetRoundLocksAsync(int gameId);
+}
