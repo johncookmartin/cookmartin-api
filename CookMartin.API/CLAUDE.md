@@ -1,3 +1,4 @@
+<!-- Updated: 2026-12-17 23:23:30 UTC -->
 # CookMartin.API
 
 The HTTP host. Wires up authentication, DI, CORS, and Minimal API endpoints. Contains no business logic.
@@ -10,10 +11,12 @@ Registers services via extension methods from all feature projects, then maps en
 services.AddDbService();
 services.AddNoteCardServices();
 services.AddOscarServices();
+services.AddTriviaServices();
 services.AddBlobServices();
 
 app.MapAllEndpoints();
 app.MapHub<OscarHub>("/hubs/oscar");
+app.MapHub<TriviaHub>("/hubs/trivia");
 ```
 
 ## Folder Structure
@@ -27,15 +30,19 @@ CookMartin.API/
 │   │   ├── CollectionEndpoints.cs
 │   │   ├── NotecardEndpoints.cs
 │   │   └── QuizEndpoints.cs
-│   └── Oscar/
-│       └── OscarEndpoints.cs
+│   ├── Oscar/
+│   │   └── OscarEndpoints.cs
+│   └── Trivia/
+│       └── TriviaEndpoints.cs
 ├── Extensions/
 │   └── ClaimsPrincipalExtensions.cs
 ├── Hubs/
-│   └── OscarHub.cs
+│   ├── OscarHub.cs
+│   └── TriviaHub.cs
 ├── Models/
 │   ├── NoteCard/                    # Request models (not DTOs)
-│   └── Oscar/
+│   ├── Oscar/
+│   └── Trivia/
 └── Program.cs
 ```
 
@@ -87,6 +94,8 @@ if (collection.UserId != userId)
 ## Error Handling
 
 SQL duplicate key violations (SqlException numbers 2627 and 2601) are caught and returned as `Results.Conflict()`. All other exceptions return `Results.BadRequest()` with the exception message.
+
+Trivia maps errors in `TriviaEndpoints.Fail`: deck validation and `ArgumentException` give 400, proc errors 50001 to 50099 and `InvalidOperationException` give 409, and anything else is logged and returns 500 with a generic message.
 
 ## SignalR (Oscar)
 

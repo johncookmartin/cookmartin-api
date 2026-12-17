@@ -1,3 +1,4 @@
+<!-- Updated: 2026-12-17 23:23:30 UTC -->
 # CookMartin.Data
 
 Shared persistence layer. Provides the Unit of Work + Repository pattern over Dapper + SQL Server. All feature repositories live here. No business logic.
@@ -34,6 +35,10 @@ CookMartin.Data/
 │   │   ├── Interfaces/
 │   │   │   └── IOscarRepository.cs
 │   │   └── OscarRepository.cs
+│   ├── Trivia/
+│   │   ├── Interfaces/
+│   │   │   └── ITriviaRepository.cs
+│   │   └── TriviaRepository.cs
 │   └── Budget/
 │       ├── Interfaces/
 │       │   ├── IBudgetRepository.cs
@@ -51,6 +56,7 @@ CookMartin.Data/
     │   ├── Notecard/      (NotecardDto, CreateNotecardDto, UpdateNotecardDto, QuizNotecardDto)
     │   └── Quiz/          (QuizDto, CreateQuizDto, QuizInstanceDto, RecordQuizAnswerDto)
     ├── Oscar/             (CategoryDto, NomineeDto, LeaderboardEntryDto, SubmissionDto, UserResultDto, UpsertPickDto)
+    ├── Trivia/            (DeckDto, SlideDto, GameDto, PlayerDto, AnswerDto, RoundLockDto)
     └── Budget/
         ├── Budget/
         ├── BudgetItem/
@@ -113,6 +119,7 @@ Repositories are split by domain subdirectory:
 - `SqlAccess/NoteCard/` — interfaces in `Interfaces/`, implementations in `Repositories/`
 - `SqlAccess/Oscar/` — `IOscarRepository` + `OscarRepository` in the same directory
 - `SqlAccess/Budget/` — same structure as NoteCard
+- `SqlAccess/Trivia/`: `ITriviaRepository` in `Interfaces/`, `TriviaRepository` beside it, as in Oscar
 
 ## Stored Procedure Conventions
 
@@ -155,6 +162,9 @@ services.AddScoped<IQuizRepository, QuizRepository>();
 
 // Oscar
 services.AddScoped<IOscarRepository, OscarRepository>();
+
+// Trivia
+services.AddScoped<ITriviaRepository, TriviaRepository>();
 
 // Budget (registered but not yet exposed via API endpoints)
 services.AddScoped<IBudgetCollectionRepository, BudgetCollectionRepository>();

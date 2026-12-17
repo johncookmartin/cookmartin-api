@@ -1,3 +1,4 @@
+<!-- Updated: 2026-12-17 23:23:30 UTC -->
 # CookMartin Backend — Solution Overview
 
 ## Project-Level CLAUDE.md Files
@@ -10,6 +11,7 @@ Each project has its own `CLAUDE.md` with folder structure, patterns, naming con
 | CookMartin.Budget    | `CookMartin.Budget/CLAUDE.md`               |
 | CookMartin.NoteCard  | `CookMartin.NoteCard/CLAUDE.md`             |
 | CookMartin.Oscar     | `CookMartin.Oscar/CLAUDE.md`                |
+| CookMartin.Trivia    | `CookMartin.Trivia/CLAUDE.md`               |
 | CookMartin.Blob      | `CookMartin.Blob/CLAUDE.md`                 |
 | CookMartin.Data      | `CookMartin.Data/CLAUDE.md`                 |
 | CookMartin.Db        | `CookMartin.Db/CLAUDE.md`                   |
@@ -32,7 +34,8 @@ CookMartin.API          (Web host — entry point)
 ├── CookMartin.Budget   (Budget tracking business logic)
 ├── CookMartin.Data     (Dapper persistence layer)
 ├── CookMartin.NoteCard (Flashcard/quiz business logic)
-└── CookMartin.Oscar    (Oscar ballot game logic)
+├── CookMartin.Oscar    (Oscar ballot game logic)
+└── CookMartin.Trivia   (Movie Trivia party game logic)
 
 CookMartin.Budget
 └── CookMartin.Data
@@ -42,6 +45,12 @@ CookMartin.NoteCard
 
 CookMartin.Oscar
 └── CookMartin.Data
+
+CookMartin.Trivia
+└── CookMartin.Data
+
+CookMartin.Trivia.Tests (xUnit tests for CookMartin.Trivia)
+└── CookMartin.Trivia
 
 CookMartin.Blob         (no project dependencies)
 CookMartin.Data         (no project dependencies)
@@ -66,6 +75,7 @@ Stored Procedures  (CookMartin.Db)
 | -------- | -------------------------------------------------------- |
 | NoteCard | Flashcard collections, study sessions, and quizzes       |
 | Oscar    | Oscar ballot game with picks, winners, and leaderboard   |
+| Trivia   | Movie Trivia party game: decks, live games, grading      |
 | Budget   | Budget tracking — collections, budgets, items, recurring |
 | Blob     | PDF upload/stream + optional QR code generation          |
 
@@ -77,6 +87,7 @@ Each project exposes a single extension method on `IServiceCollection`:
 services.AddDbService();          // CookMartin.Data
 services.AddNoteCardServices();   // CookMartin.NoteCard
 services.AddOscarServices();      // CookMartin.Oscar
+services.AddTriviaServices();     // CookMartin.Trivia
 services.AddBudgetServices();     // CookMartin.Budget
 services.AddBlobServices();       // CookMartin.Blob
 ```
@@ -98,7 +109,7 @@ All registered as `Scoped` unless noted otherwise.
 
 ## Database Schema Ownership
 
-Schemas map directly to domains: `note.*`, `oscar.*`, `budget.*`
+Schemas map directly to domains: `note.*`, `oscar.*`, `budget.*`, `trivia.*`
 
 Stored procedure naming: `{schema}.stp_{Verb}{Entity}` (e.g. `note.stp_CreateCollection`)
 
