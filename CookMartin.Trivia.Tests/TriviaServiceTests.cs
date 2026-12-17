@@ -157,4 +157,16 @@ public class TriviaServiceTests
 
         Assert.Equal("1,975", Assert.Single(_repo.Answers).Answer.Value);
     }
+
+    [Fact]
+    public async Task SaveAnswer_NullValue_IsRequired()
+    {
+        await StartGameAsync();
+        var ann = await JoinAsync("Ann");
+        await AdvanceToAsync(MultipleChoice);
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => AnswerAsync(ann, MultipleChoice, null!));
+
+        Assert.Equal("Answer is required", ex.Message);
+    }
 }

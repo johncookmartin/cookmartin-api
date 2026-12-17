@@ -184,8 +184,8 @@ public class TriviaService : ITriviaService
 
     public async Task SaveAnswerAsync(Guid playerId, Guid deviceToken, int slideId, string value)
     {
-        if (value is null || value.Length > MaxAnswerLength)
-            throw new ArgumentException($"Answer must be at most {MaxAnswerLength} characters");
+        if (value is null) throw new ArgumentException("Answer is required");
+        if (value.Length > MaxAnswerLength) throw new ArgumentException($"Answer must be at most {MaxAnswerLength} characters");
         var game = await GetActiveGameOrThrowAsync();
         var slides = (await _repository.GetSlidesByDeckAsync(game.DeckId)).ToList();
         var slide = slides.FirstOrDefault(s => s.SlideId == slideId);
