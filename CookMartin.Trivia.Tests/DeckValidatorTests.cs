@@ -107,4 +107,47 @@ public class DeckValidatorTests
         Assert.Equal(["1", "2", "false"], slides[2].Options!);
         Assert.Equal("2", slides[2].Answer);
     }
+
+    [Fact]
+    public void Accept_WithNullEntry_FailsNamingTheEntry() =>
+        Assert.Contains(Errors(Question("freeText", null, "Jaws") with { Accept = ["Jaws 1975", null!] }),
+            e => e.StartsWith("rounds[0].slides[0].accept[1]"));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void Options_WithBlankEntry_FailsNamingTheEntry(string blank) =>
+        Assert.Contains(Errors(Question(options: ["A", blank])), e => e.StartsWith("rounds[0].slides[0].options[1]"));
+
+    [Fact]
+    public void Strings_LongerThanTheirColumns_Fail()
+    {
+        var slide = Question(answer: new string('a', 501), options: [new string('a', 501), "B"]) with
+        {
+            Title = new string('t', 301),
+            Text = new string('x', 2001),
+            PhotoUrl = "https://x.com/" + new string('p', 1000),
+        };
+        var deck = new DeckDefinition(new string('d', 201), [new RoundDefinition(new string('r', 301), [slide])]);
+
+        var errors = DeckValidator.Validate(deck);
+
+        Assert.Contains("title: at most 200 characters", errors);
+        Assert.Contains("rounds[0].title: at most 300 characters", errors);
+        Assert.Contains("rounds[0].slides[0].title: at most 300 characters", errors);
+        Assert.Contains("rounds[0].slides[0].text: at most 2000 characters", errors);
+        Assert.Contains("rounds[0].slides[0].photoUrl: at most 1000 characters", errors);
+        Assert.Contains("rounds[0].slides[0].answer: at most 500 characters", errors);
+    }
+
+    [Fact]
+    public void Strings_AtTheirColumnSize_Pass()
+    {
+        var slide = Question(answer: new string('a', 500), options: [new string('a', 500), "B"]) with
+        {
+            Title = new string('t', 300),
+            Text = new string('x', 2000),
+        };
+        Assert.Empty(DeckValidator.Validate(new DeckDefinition(new string('d', 200), [new RoundDefinition(new string('r', 300), [slide])])));
+    }
 }

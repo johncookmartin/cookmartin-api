@@ -6,12 +6,14 @@ public static class DeckValidator
 {
     private const string QuestionKind = "question";
     private const string InfoKind = "info";
+    private const int DeckTitleMax = 200, SlideTitleMax = 300, TextMax = 2000, UrlMax = 1000, AnswerMax = 500;
 
     /// <summary>Returns "path: message" errors for a deck, empty when valid.</summary>
     public static IReadOnlyList<string> Validate(DeckDefinition deck)
     {
         var errors = new List<string>();
         if (string.IsNullOrWhiteSpace(deck.Title)) errors.Add("title: required");
+        ValidateLength(deck.Title, DeckTitleMax, "title", errors);
         if (deck.Rounds.Count == 0) errors.Add("rounds: at least one round required");
 
         for (var r = 0; r < deck.Rounds.Count; r++)
@@ -19,6 +21,7 @@ public static class DeckValidator
             var round = deck.Rounds[r];
             var roundPath = $"rounds[{r}]";
             if (string.IsNullOrWhiteSpace(round.Title)) errors.Add($"{roundPath}.title: required");
+            ValidateLength(round.Title, SlideTitleMax, $"{roundPath}.title", errors);
             if (!round.Slides.Any(s => s.Kind == QuestionKind))
                 errors.Add($"{roundPath}: round needs at least one question slide");
 
@@ -44,6 +47,10 @@ public static class DeckValidator
         if (slide.Kind != QuestionKind && slide.Kind != InfoKind)
             errors.Add($"{path}.kind: must be '{QuestionKind}' or '{InfoKind}'");
 
+        ValidateLength(slide.Title, SlideTitleMax, $"{path}.title", errors);
+        ValidateLength(slide.Text, TextMax, $"{path}.text", errors);
+        ValidateLength(slide.Answer, AnswerMax, $"{path}.answer", errors);
+
         if (slide.VideoUrl is not null && slide.AudioUrl is not null)
             errors.Add($"{path}: videoUrl and audioUrl are mutually exclusive");
         ValidateUrl(slide.PhotoUrl, $"{path}.photoUrl", errors);
@@ -53,6 +60,8 @@ public static class DeckValidator
         if (slide.Kind != QuestionKind) return;
 
         if (slide.Points is <= 0) errors.Add($"{path}.points: must be greater than zero");
+        ValidateEntries(slide.Options, $"{path}.options", errors);
+        ValidateEntries(slide.Accept, $"{path}.accept", errors);
 
         QuestionType type;
         try { type = ParseType(slide.Type ?? ""); }
@@ -84,9 +93,22 @@ public static class DeckValidator
         }
     }
 
+    private static void ValidateLength(string? value, int max, string path, List<string> errors)
+    {
+        if (value?.Length > max) errors.Add($"{path}: at most {max} characters");
+    }
+
+    private static void ValidateEntries(List<string>? entries, string path, List<string> errors)
+    {
+        if (entries is null) return;
+        for (var k = 0; k < entries.Count; k++)
+            if (string.IsNullOrWhiteSpace(entries[k])) errors.Add($"{path}[{k}]: must not be empty");
+    }
+
     private static void ValidateUrl(string? url, string path, List<string> errors)
     {
         if (url is null) return;
+        ValidateLength(url, UrlMax, path, errors);
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
             errors.Add($"{path}: must be an absolute http(s) URL");
     }
