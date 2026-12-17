@@ -52,8 +52,7 @@ public sealed record HostState(
     string? CorrectAnswer,
     int AnsweredCount,
     bool RoundLocked,
-    IReadOnlyList<GradingRow> Grading,
-    string? LastError);
+    IReadOnlyList<GradingRow> Grading);
 
 public sealed record MyAnswer(int SlideId, string Value);
 

@@ -138,7 +138,7 @@ public class TriviaService : ITriviaService
     public async Task<HostState> GetHostStateAsync()
     {
         var game = await _repository.GetActiveGameAsync();
-        if (game is null) return new HostState(GameSnapshot.EmptyDisplay, null, 0, false, [], null);
+        if (game is null) return new HostState(GameSnapshot.EmptyDisplay, null, 0, false, []);
         var snapshot = await GameSnapshot.LoadAsync(_repository, game);
         return snapshot.Host(game.ShowWinners ? await GetWinnersBoardAsync() : null);
     }
