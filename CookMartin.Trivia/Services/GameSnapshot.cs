@@ -16,7 +16,7 @@ internal sealed class GameSnapshot
     private const string FreeTextType = "freeText";
 
     public static readonly DisplayState EmptyDisplay =
-        new(null, GamePhase.Lobby, null, [], new MediaState(0, null, null), null, null, null, false, null);
+        new(null, GamePhase.Lobby, null, [], new MediaState(0, null, null), null, null, null, false, null, false);
 
     public GameDto Game { get; }
     public IReadOnlyList<SlideDto> Slides { get; }
@@ -92,7 +92,8 @@ internal sealed class GameSnapshot
             board,
             board is null ? null : Game.Phase == GamePhase.Final ? Scoreboard.GameWinners(board) : Scoreboard.RoundWinners(board),
             Game.ShowWinners,
-            winnersBoard);
+            winnersBoard,
+            !Game.IsActive);
     }
 
     public HostState Host(WinnersBoard? winnersBoard)
@@ -151,7 +152,8 @@ internal sealed class GameSnapshot
         Locked.Order()
             .Select(r => new RoundWinner(r, RoundTitle(r), Scoreboard.RoundWinners(Board(r))))
             .ToList(),
-        Scoreboard.GameWinners(FinalBoard()));
+        Scoreboard.GameWinners(FinalBoard()),
+        !Game.IsActive);
 
     private IReadOnlyList<ScoreboardRow>? PhaseBoard() => Game.Phase switch
     {

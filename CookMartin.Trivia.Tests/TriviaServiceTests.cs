@@ -1,0 +1,133 @@
+using CookMartin.Trivia.Decks;
+using CookMartin.Trivia.Flow;
+using CookMartin.Trivia.Services;
+using CookMartin.Trivia.Tests.Fakes;
+
+namespace CookMartin.Trivia.Tests;
+
+public class TriviaServiceTests
+{
+    // Positions: 1 round title, 2 multiple choice, 3 number, 4 round title, 5 free text.
+    private const int MultipleChoice = 2, Number = 3, FreeText = 5;
+
+    private static readonly DeckDefinition Deck = new("Movies",
+    [
+        new RoundDefinition("Round 1",
+        [
+            new SlideDefinition("question", null, "Director?", null, null, null, "multipleChoice", ["A", "B"], "A", null, null),
+            new SlideDefinition("question", null, "Year?", null, null, null, "number", null, "1975", null, 2),
+        ]),
+        new RoundDefinition("Round 2",
+        [
+            new SlideDefinition("question", null, "Shark film?", null, null, null, "freeText", null, "Jaws", null, 2),
+        ]),
+    ]);
+
+    private readonly FakeTriviaRepository _repo = new();
+    private readonly TriviaService _service;
+
+    public TriviaServiceTests() => _service = new TriviaService(_repo, new PassThroughTransactionRunner());
+
+    private async Task StartGameAsync() => await _service.StartGameAsync(await _service.ImportDeckAsync(Deck));
+
+    private async Task<(Guid Id, Guid Token)> JoinAsync(string name)
+    {
+        var result = await _service.JoinAsync(name, "popcorn", false);
+        return (result.PlayerId!.Value, result.DeviceToken!.Value);
+    }
+
+    private async Task AdvanceToAsync(int position)
+    {
+        while ((await _repo.GetActiveGameAsync())!.CurrentPosition < position || (await _repo.GetActiveGameAsync())!.Phase != GamePhase.Slides)
+            await _service.NextAsync();
+    }
+
+    private Task AnswerAsync((Guid Id, Guid Token) player, int slideId, string value) =>
+        _service.SaveAnswerAsync(player.Id, player.Token, slideId, value);
+
+    /// <summary>Plays round 1 with Ann right on both questions and Bob wrong on both, then locks it.</summary>
+    private async Task<((Guid Id, Guid Token) Ann, (Guid Id, Guid Token) Bob)> PlayLockedRoundOneAsync()
+    {
+        await StartGameAsync();
+        var ann = await JoinAsync("Ann");
+        var bob = await JoinAsync("Bob");
+        await AdvanceToAsync(MultipleChoice);
+        await AnswerAsync(ann, MultipleChoice, "A");
+        await AnswerAsync(bob, MultipleChoice, "B");
+        await AdvanceToAsync(Number);
+        await AnswerAsync(ann, Number, "1975");
+        await AnswerAsync(bob, Number, "2000");
+        await _service.LockRoundAsync();
+        return (ann, bob);
+    }
+
+    // ---- B1: ending a game ----
+
+    [Fact]
+    public async Task EndGame_DisplayShowsFinalStandings()
+    {
+        await PlayLockedRoundOneAsync();
+        await _service.EndGameAsync();
+
+        var display = await _service.GetDisplayStateAsync();
+
+        Assert.Equal(GamePhase.Final, display.Phase);
+        Assert.True(display.Ended);
+        Assert.NotNull(display.Scoreboard);
+        Assert.Equal(new[] { "Ann", "Bob" }, display.Scoreboard.Select(r => r.Name));
+        Assert.Equal(3, display.Scoreboard[0].TotalPoints);
+        Assert.Equal("Ann", Assert.Single(display.Winners!).Name);
+    }
+
+    [Fact]
+    public async Task EndGame_PlayerOfThatGame_GetsValidFinalState()
+    {
+        var (ann, _) = await PlayLockedRoundOneAsync();
+        await _service.EndGameAsync();
+
+        var state = await _service.GetPlayerStateAsync(ann.Id, ann.Token);
+
+        Assert.True(state.Valid);
+        Assert.Equal(GamePhase.Final, state.Phase);
+        Assert.Equal(1, state.Me!.Rank);
+        Assert.Equal(3, state.Me.TotalPoints);
+    }
+
+    [Fact]
+    public async Task ShowWinners_AfterGameEnded_DisplayCarriesBoard()
+    {
+        await PlayLockedRoundOneAsync();
+        await _service.EndGameAsync();
+
+        await _service.SetShowWinnersAsync(true);
+        var display = await _service.GetDisplayStateAsync();
+
+        Assert.True(display.ShowWinners);
+        Assert.NotNull(display.WinnersBoard);
+        Assert.True(Assert.Single(display.WinnersBoard.Games).Ended);
+    }
+
+    [Fact]
+    public async Task ShowWinners_DuringGame_MarksGameNotEnded()
+    {
+        await PlayLockedRoundOneAsync();
+
+        await _service.SetShowWinnersAsync(true);
+        var display = await _service.GetDisplayStateAsync();
+
+        Assert.False(display.Ended);
+        Assert.False(Assert.Single(display.WinnersBoard!.Games).Ended);
+    }
+
+    [Fact]
+    public async Task EndGame_WritesFlowOnce()
+    {
+        await PlayLockedRoundOneAsync();
+        var before = _repo.FlowWrites;
+
+        await _service.EndGameAsync();
+
+        Assert.Equal(before, _repo.FlowWrites);
+        Assert.Equal(GamePhase.Final, _repo.Games[0].Phase);
+    }
+}

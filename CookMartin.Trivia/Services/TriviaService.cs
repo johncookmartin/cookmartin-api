@@ -16,6 +16,7 @@ public class TriviaService : ITriviaService
     private const int MaxAnswerLength = 500;
     private static readonly HashSet<string> MediaCommands = ["play", "pause", "replay"];
     private static readonly HashSet<string> MediaStatuses = ["loading", "ready", "playing", "failed"];
+    private static readonly TimeSpan RecentWindow = TimeSpan.FromHours(24);
 
     private readonly ITriviaRepository _repository;
     private readonly ITransactionRunner _transactionRunner;
@@ -98,19 +99,14 @@ public class TriviaService : ITriviaService
 
     public async Task SetShowWinnersAsync(bool show)
     {
-        var game = await GetActiveGameOrThrowAsync();
+        var game = await GetCurrentGameAsync() ?? throw new InvalidOperationException("No game to show winners for");
         await _transactionRunner.ExecuteAsync(writeDb => _repository.SetShowWinnersAsync(writeDb, game.GameId, show));
     }
 
     public async Task EndGameAsync()
     {
         var game = await GetActiveGameOrThrowAsync();
-        var ended = GameFlow.End(new FlowState(game.Phase, game.CurrentPosition, game.RecapPosition));
-        await _transactionRunner.ExecuteAsync(async writeDb =>
-        {
-            await _repository.UpdateGameFlowAsync(writeDb, game.GameId, ended.Phase, ended.CurrentPosition, ended.RecapPosition);
-            await _repository.EndGameAsync(writeDb, game.GameId);
-        });
+        await _transactionRunner.ExecuteAsync(writeDb => _repository.EndGameAsync(writeDb, game.GameId));
     }
 
     public async Task SetMediaCommandAsync(string command)
@@ -137,7 +133,7 @@ public class TriviaService : ITriviaService
 
     public async Task<HostState> GetHostStateAsync()
     {
-        var game = await _repository.GetActiveGameAsync();
+        var game = await GetCurrentGameAsync();
         if (game is null) return new HostState(GameSnapshot.EmptyDisplay, null, 0, false, []);
         var snapshot = await GameSnapshot.LoadAsync(_repository, game);
         return snapshot.Host(game.ShowWinners ? await GetWinnersBoardAsync() : null);
@@ -147,7 +143,7 @@ public class TriviaService : ITriviaService
 
     public async Task<DisplayState> GetDisplayStateAsync()
     {
-        var game = await _repository.GetActiveGameAsync();
+        var game = await GetCurrentGameAsync();
         if (game is null) return GameSnapshot.EmptyDisplay;
         var snapshot = await GameSnapshot.LoadAsync(_repository, game);
         return snapshot.Display(game.ShowWinners ? await GetWinnersBoardAsync() : null);
@@ -202,7 +198,7 @@ public class TriviaService : ITriviaService
 
     public async Task<PlayerState> GetPlayerStateAsync(Guid playerId, Guid deviceToken)
     {
-        var game = await _repository.GetActiveGameAsync();
+        var game = await GetCurrentGameAsync();
         if (game is null) return Invalid(null, GamePhase.Lobby, "NoGame");
 
         var player = await _repository.GetPlayerAsync(playerId);
@@ -226,7 +222,7 @@ public class TriviaService : ITriviaService
 
     public async Task<WinnersBoard> GetWinnersBoardAsync()
     {
-        var games = await _repository.GetRecentGamesAsync(DateTime.UtcNow.AddHours(-24));
+        var games = await _repository.GetRecentGamesAsync(DateTime.UtcNow - RecentWindow);
         var titles = (await _repository.GetDecksAsync()).ToDictionary(d => d.DeckId, d => d.Title);
         var winners = new List<GameWinners>();
         foreach (var game in games)
@@ -238,6 +234,11 @@ public class TriviaService : ITriviaService
     }
 
     // ---- Helpers ----
+
+    /// <summary>The active game, else the most recent game started in the last 24 hours.</summary>
+    private async Task<GameDto?> GetCurrentGameAsync() =>
+        await _repository.GetActiveGameAsync()
+        ?? (await _repository.GetRecentGamesAsync(DateTime.UtcNow - RecentWindow)).FirstOrDefault();
 
     private async Task<GameDto> GetActiveGameOrThrowAsync() =>
         await _repository.GetActiveGameAsync() ?? throw new InvalidOperationException("No active game");

@@ -34,7 +34,8 @@ public sealed record DisplayState(
     IReadOnlyList<ScoreboardRow>? Scoreboard,
     IReadOnlyList<ScoreboardRow>? Winners,
     bool ShowWinners,
-    WinnersBoard? WinnersBoard);
+    WinnersBoard? WinnersBoard,
+    bool Ended);
 
 public sealed record GradingRow(
     Guid PlayerId,
@@ -79,6 +80,7 @@ public sealed record FinalResults(int GameId, string DeckTitle, IReadOnlyList<Sc
 
 public sealed record WinnersBoard(IReadOnlyList<GameWinners> Games);
 
-public sealed record GameWinners(int GameId, string DeckTitle, IReadOnlyList<RoundWinner> Rounds, IReadOnlyList<ScoreboardRow> GameWinnerRows);
+/// <summary>One game's round and game winners; <see cref="GameWinnerRows"/> are the leaders while the game has not <see cref="Ended"/>.</summary>
+public sealed record GameWinners(int GameId, string DeckTitle, IReadOnlyList<RoundWinner> Rounds, IReadOnlyList<ScoreboardRow> GameWinnerRows, bool Ended);
 
 public sealed record RoundWinner(int RoundNumber, string RoundTitle, IReadOnlyList<ScoreboardRow> Winners);
