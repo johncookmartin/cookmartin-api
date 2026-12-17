@@ -1,3 +1,4 @@
+using System.Text.Json;
 using CookMartin.Trivia.Decks;
 
 namespace CookMartin.Trivia.Tests;
@@ -85,4 +86,25 @@ public class DeckValidatorTests
     [InlineData("https://youtu.be/abc", false)]
     public void MediaUrl_NotAbsoluteHttp_Fails(string url, bool fails) =>
         Assert.Equal(fails, Errors(Question(videoUrl: url)).Any(e => e.Contains(".videoUrl")));
+
+    [Fact]
+    public void Deck_WithNumberAndBooleanAnswers_DeserializesAsStrings()
+    {
+        const string json = """
+            {"title":"Deck","rounds":[{"title":"R","slides":[
+              {"kind":"question","type":"number","answer":1995,"accept":[1995.5,true]},
+              {"kind":"question","type":"trueFalse","answer":true},
+              {"kind":"question","type":"multipleChoice","options":[1,2,false],"answer":2}
+            ]}]}
+            """;
+
+        var deck = JsonSerializer.Deserialize<DeckDefinition>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        var slides = deck.Rounds[0].Slides;
+
+        Assert.Equal("1995", slides[0].Answer);
+        Assert.Equal(["1995.5", "true"], slides[0].Accept!);
+        Assert.Equal("true", slides[1].Answer);
+        Assert.Equal(["1", "2", "false"], slides[2].Options!);
+        Assert.Equal("2", slides[2].Answer);
+    }
 }

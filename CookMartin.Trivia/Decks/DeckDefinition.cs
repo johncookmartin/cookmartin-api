@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace CookMartin.Trivia.Decks;
 
 public sealed record DeckDefinition(string Title, List<RoundDefinition> Rounds);
@@ -12,7 +14,7 @@ public sealed record SlideDefinition(
     string? VideoUrl,
     string? AudioUrl,
     string? Type,
-    List<string>? Options,
-    string? Answer,
-    List<string>? Accept,
+    [property: JsonConverter(typeof(ScalarStringListConverter))] List<string>? Options,
+    [property: JsonConverter(typeof(ScalarStringConverter))] string? Answer,
+    [property: JsonConverter(typeof(ScalarStringListConverter))] List<string>? Accept,
     decimal? Points);
