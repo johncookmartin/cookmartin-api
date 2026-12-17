@@ -100,13 +100,16 @@ public class TriviaRepository : ITriviaRepository
         await writeDb.ExecuteAsync("trivia.stp_EndGame", parameters);
     }
 
-    public async Task UpdateGameFlowAsync(IWriteDb writeDb, int gameId, string phase, int currentPosition, int? recapPosition)
+    public async Task UpdateGameFlowAsync(IWriteDb writeDb, int gameId, string expectedPhase, int expectedPosition,
+        string phase, int currentPosition, int? recapPosition)
     {
         var parameters = new DynamicParameters();
-        parameters.Add("@GameId",          gameId);
-        parameters.Add("@Phase",           phase);
-        parameters.Add("@CurrentPosition", currentPosition);
-        parameters.Add("@RecapPosition",   recapPosition);
+        parameters.Add("@GameId",           gameId);
+        parameters.Add("@ExpectedPhase",    expectedPhase);
+        parameters.Add("@ExpectedPosition", expectedPosition);
+        parameters.Add("@Phase",            phase);
+        parameters.Add("@CurrentPosition",  currentPosition);
+        parameters.Add("@RecapPosition",    recapPosition);
 
         await writeDb.ExecuteAsync("trivia.stp_UpdateGameFlow", parameters);
     }

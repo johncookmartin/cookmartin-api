@@ -64,9 +64,16 @@ internal sealed class FakeTriviaRepository : ITriviaRepository
 
     public int FlowWrites { get; private set; }
 
-    public Task UpdateGameFlowAsync(IWriteDb writeDb, int gameId, string phase, int currentPosition, int? recapPosition)
+    /// <summary>Runs before each flow write's check, to simulate another host moving the game first.</summary>
+    public Action<GameDto>? BeforeFlowWrite { get; set; }
+
+    public Task UpdateGameFlowAsync(IWriteDb writeDb, int gameId, string expectedPhase, int expectedPosition,
+        string phase, int currentPosition, int? recapPosition)
     {
         var game = Game(gameId);
+        BeforeFlowWrite?.Invoke(game);
+        if (game.Phase != expectedPhase || game.CurrentPosition != expectedPosition)
+            throw new InvalidOperationException("The game moved on, try again");
         FlowWrites++;
         if (phase == "Slides") Shown.Add((gameId, currentPosition));
         if (game.CurrentPosition != currentPosition)

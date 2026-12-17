@@ -169,4 +169,19 @@ public class TriviaServiceTests
 
         Assert.Equal("Answer is required", ex.Message);
     }
+
+    // ---- B6: stale host actions ----
+
+    [Fact]
+    public async Task Next_AfterAnotherHostMoved_IsRejected_AndKeepsTheirMove()
+    {
+        await StartGameAsync();
+        await AdvanceToAsync(MultipleChoice);
+        _repo.BeforeFlowWrite = game => game.CurrentPosition = Number;
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(_service.NextAsync);
+
+        Assert.Equal("The game moved on, try again", ex.Message);
+        Assert.Equal(Number, _repo.Games[0].CurrentPosition);
+    }
 }

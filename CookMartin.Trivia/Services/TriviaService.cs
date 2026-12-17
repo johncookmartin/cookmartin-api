@@ -253,7 +253,8 @@ public class TriviaService : ITriviaService
         var snapshot = await LoadActiveAsync();
         var next = move(snapshot);
         await _transactionRunner.ExecuteAsync(writeDb =>
-            _repository.UpdateGameFlowAsync(writeDb, snapshot.Game.GameId, next.Phase, next.CurrentPosition, next.RecapPosition));
+            _repository.UpdateGameFlowAsync(writeDb, snapshot.Game.GameId, snapshot.Game.Phase, snapshot.Game.CurrentPosition,
+                next.Phase, next.CurrentPosition, next.RecapPosition));
     }
 
     private async Task<string> DeckTitleAsync(int deckId) =>
