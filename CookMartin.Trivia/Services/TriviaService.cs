@@ -79,21 +79,12 @@ public class TriviaService : ITriviaService
         if (snapshot.Game.Phase != GamePhase.Slides || round == 0)
             throw new InvalidOperationException("Locking is only available during a round");
 
-        var questions = snapshot.Slides
-            .Where(s => s.RoundNumber == round && s.Kind == GameSnapshot.QuestionKind && snapshot.Shown.Contains(s.Position))
-            .ToList();
+        var questions = snapshot.ShownQuestions.Where(s => s.RoundNumber == round).ToList();
 
         await _transactionRunner.ExecuteAsync(async writeDb =>
         {
             await _repository.LockRoundAsync(writeDb, snapshot.Game.GameId, round);
-            var answers = (await _repository.GetAnswersAsync(writeDb, snapshot.Game.GameId)).ToList();
-            foreach (var slide in questions)
-            {
-                var grades = Grader.GradeQuestion(GameSnapshot.ToQuestionKey(slide),
-                    answers.Where(a => a.SlideId == slide.SlideId).ToDictionary(a => a.PlayerId, a => a.Value));
-                foreach (var (playerId, grade) in grades)
-                    await _repository.SetAutoGradeAsync(writeDb, playerId, slide.SlideId, grade.Points, grade.IsMatched);
-            }
+            await AutoGradeAsync(writeDb, snapshot.Game.GameId, questions);
         });
     }
 
@@ -127,8 +118,15 @@ public class TriviaService : ITriviaService
 
     public async Task RemovePlayerAsync(Guid playerId)
     {
-        await GetActiveGameOrThrowAsync();
-        await _transactionRunner.ExecuteAsync(writeDb => _repository.RemovePlayerAsync(writeDb, playerId));
+        var snapshot = await LoadActiveAsync();
+        var lockedNumberQuestions = snapshot.ShownQuestions
+            .Where(s => snapshot.Locked.Contains(s.RoundNumber) && GameSnapshot.TypeOf(s) == QuestionType.Number)
+            .ToList();
+        await _transactionRunner.ExecuteAsync(async writeDb =>
+        {
+            await _repository.RemovePlayerAsync(writeDb, playerId);
+            await AutoGradeAsync(writeDb, snapshot.Game.GameId, lockedNumberQuestions);
+        });
     }
 
     public async Task<HostState> GetHostStateAsync()
@@ -192,7 +190,7 @@ public class TriviaService : ITriviaService
         var current = slides.FirstOrDefault(s => s.Position == game.CurrentPosition);
         if (slide is null || current is null || slide.RoundNumber != current.RoundNumber)
             throw new InvalidOperationException("Question is not in the current round");
-        if (slide.QuestionType is { } type && DeckValidator.ParseType(type) == QuestionType.Number && !AnswerParsing.TryParseNumber(value, out _))
+        if (GameSnapshot.TypeOf(slide) == QuestionType.Number && !AnswerParsing.TryParseNumber(value, out _))
             throw new ArgumentException("Enter a number");
         await _transactionRunner.ExecuteAsync(writeDb =>
             _repository.UpsertAnswerAsync(writeDb, playerId, deviceToken, slideId, value));
@@ -255,6 +253,18 @@ public class TriviaService : ITriviaService
         await _transactionRunner.ExecuteAsync(writeDb =>
             _repository.UpdateGameFlowAsync(writeDb, snapshot.Game.GameId, snapshot.Game.Phase, snapshot.Game.CurrentPosition,
                 next.Phase, next.CurrentPosition, next.RecapPosition));
+    }
+
+    private async Task AutoGradeAsync(IWriteDb writeDb, int gameId, IReadOnlyList<SlideDto> questions)
+    {
+        var answers = (await _repository.GetAnswersAsync(writeDb, gameId)).ToList();
+        foreach (var slide in questions)
+        {
+            var grades = Grader.GradeQuestion(GameSnapshot.ToQuestionKey(slide),
+                answers.Where(a => a.SlideId == slide.SlideId).ToDictionary(a => a.PlayerId, a => a.Value));
+            foreach (var (playerId, grade) in grades)
+                await _repository.SetAutoGradeAsync(writeDb, playerId, slide.SlideId, grade.Points, grade.IsMatched);
+        }
     }
 
     private async Task<string> DeckTitleAsync(int deckId) =>

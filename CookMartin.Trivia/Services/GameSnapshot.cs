@@ -54,6 +54,11 @@ internal sealed class GameSnapshot
     public bool RoundLocked => Locked.Contains(CurrentRound);
     public SlideDto? SlideById(int slideId) => _slideById.GetValueOrDefault(slideId);
 
+    /// <summary>Question slides the display has shown, in deck order.</summary>
+    public IEnumerable<SlideDto> ShownQuestions => Slides.Where(s => s.Kind == QuestionKind && Shown.Contains(s.Position));
+
+    public static QuestionType? TypeOf(SlideDto s) => s.QuestionType is { } type ? DeckValidator.ParseType(type) : null;
+
     /// <summary>The slide on screen: the recap slide in Recap, the current slide in Slides, otherwise null.</summary>
     public SlideDto? ActiveSlide => Game.Phase switch
     {
@@ -121,9 +126,7 @@ internal sealed class GameSnapshot
         var active = ActiveSlide;
         var round = CurrentRound;
         var mine = Answers.Where(a => a.PlayerId == playerId).ToDictionary(a => a.SlideId);
-        var roundQuestions = Slides
-            .Where(s => s.RoundNumber == round && s.Kind == QuestionKind && Shown.Contains(s.Position))
-            .ToList();
+        var roundQuestions = ShownQuestions.Where(s => s.RoundNumber == round).ToList();
         MyRecap? recap = null;
         if (Game.Phase == GamePhase.Recap && active is not null)
         {

@@ -184,4 +184,25 @@ public class TriviaServiceTests
         Assert.Equal("The game moved on, try again", ex.Message);
         Assert.Equal(Number, _repo.Games[0].CurrentPosition);
     }
+
+    // ---- B7: removing a player regrades number questions ----
+
+    [Fact]
+    public async Task RemovePlayer_AfterLock_RegradesNumberQuestions()
+    {
+        await StartGameAsync();
+        var ann = await JoinAsync("Ann");
+        var bob = await JoinAsync("Bob");
+        await AdvanceToAsync(Number);
+        await AnswerAsync(ann, Number, "1980");
+        await AnswerAsync(bob, Number, "1975");
+        await _service.LockRoundAsync();
+        Assert.Equal(0, _repo.Answers.Single(a => a.Answer.PlayerId == ann.Id).Answer.AutoPoints);
+
+        await _service.RemovePlayerAsync(bob.Id);
+
+        var annAnswer = _repo.Answers.Single(a => a.Answer.PlayerId == ann.Id).Answer;
+        Assert.Equal(2, annAnswer.AutoPoints);
+        Assert.True(annAnswer.IsMatched);
+    }
 }
