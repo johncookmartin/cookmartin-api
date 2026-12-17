@@ -21,11 +21,17 @@ public static class Grader
 
     private static Dictionary<Guid, GradeResult> GradeNumber(QuestionKey q, IReadOnlyDictionary<Guid, string> answers)
     {
-        AnswerParsing.TryParseNumber(q.Answer, out var target);
+        var hasTarget = AnswerParsing.TryParseNumber(q.Answer, out var target);
         var distances = answers.ToDictionary(
             p => p.Key,
-            p => AnswerParsing.TryParseNumber(p.Value, out var v) ? Math.Abs(v - target) : (decimal?)null);
+            p => hasTarget && AnswerParsing.TryParseNumber(p.Value, out var v) ? Distance(v, target) : null);
         var best = distances.Values.Where(d => d.HasValue).Min();
         return distances.ToDictionary(d => d.Key, d => Award(q, d.Value.HasValue && d.Value == best));
+    }
+
+    private static decimal? Distance(decimal a, decimal b)
+    {
+        try { return Math.Abs(a - b); }
+        catch (OverflowException) { return null; }
     }
 }

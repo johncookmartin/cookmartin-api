@@ -130,4 +130,31 @@ public class TriviaServiceTests
         Assert.Equal(before, _repo.FlowWrites);
         Assert.Equal(GamePhase.Final, _repo.Games[0].Phase);
     }
+
+    // ---- B5 and B8: answer validation ----
+
+    [Fact]
+    public async Task SaveAnswer_UnparseableNumber_IsRejected()
+    {
+        await StartGameAsync();
+        var ann = await JoinAsync("Ann");
+        await AdvanceToAsync(Number);
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => AnswerAsync(ann, Number, "5-"));
+
+        Assert.Equal("Enter a number", ex.Message);
+        Assert.Empty(_repo.Answers);
+    }
+
+    [Fact]
+    public async Task SaveAnswer_GroupedNumber_IsSaved()
+    {
+        await StartGameAsync();
+        var ann = await JoinAsync("Ann");
+        await AdvanceToAsync(Number);
+
+        await AnswerAsync(ann, Number, "1,975");
+
+        Assert.Equal("1,975", Assert.Single(_repo.Answers).Answer.Value);
+    }
 }

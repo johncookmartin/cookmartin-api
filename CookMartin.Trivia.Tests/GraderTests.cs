@@ -114,4 +114,38 @@ public class GraderTests
     [Fact]
     public void Number_NoAnswers_ReturnsEmpty() =>
         Assert.Empty(Grader.GradeQuestion(Key(QuestionType.Number, "1975", 2), new Dictionary<Guid, string>()));
+
+    [Fact]
+    public void Number_OverflowingDifference_ScoresZero_AndDoesNotBlockOthers()
+    {
+        var result = Grader.GradeQuestion(
+            Key(QuestionType.Number, "1", 2),
+            new Dictionary<Guid, string> { [A] = "-79228162514264337593543950335", [B] = "5" });
+        Assert.Equal(new GradeResult(0, false), result[A]);
+        Assert.Equal(new GradeResult(2, true), result[B]);
+    }
+
+    [Theory]
+    [InlineData("1,975", 1975)]
+    [InlineData(" 1975 ", 1975)]
+    [InlineData("1 975", 1975)]
+    [InlineData("1,000,000", 1000000)]
+    [InlineData("-5", -5)]
+    [InlineData("1975.5", 1975.5)]
+    public void TryParseNumber_AcceptsPlainAndGroupedNumbers(string raw, double expected)
+    {
+        Assert.True(AnswerParsing.TryParseNumber(raw, out var value));
+        Assert.Equal((decimal)expected, value);
+    }
+
+    [Theory]
+    [InlineData("2,5")]
+    [InlineData("5-")]
+    [InlineData("1.2.3")]
+    [InlineData("1,97,5")]
+    [InlineData("+5")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void TryParseNumber_RejectsMalformedNumbers(string? raw) =>
+        Assert.False(AnswerParsing.TryParseNumber(raw, out _));
 }
