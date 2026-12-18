@@ -109,6 +109,21 @@ public class DeckValidatorTests
     }
 
     [Fact]
+    public void Deck_WithExponentNumberAnswer_ImportsAsPlainNumber()
+    {
+        const string json = """
+            {"title":"T","rounds":[{"title":"R","slides":[
+              {"kind":"question","text":"Y?","type":"number","answer":1E3,"points":1}
+            ]}]}
+            """;
+
+        var deck = JsonSerializer.Deserialize<DeckDefinition>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+
+        Assert.Equal("1000", deck.Rounds[0].Slides[0].Answer);
+        Assert.Empty(DeckValidator.Validate(deck));
+    }
+
+    [Fact]
     public void Accept_WithNullEntry_FailsNamingTheEntry() =>
         Assert.Contains(Errors(Question("freeText", null, "Jaws") with { Accept = ["Jaws 1975", null!] }),
             e => e.StartsWith("rounds[0].slides[0].accept[1]"));
