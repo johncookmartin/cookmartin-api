@@ -178,6 +178,42 @@ public class TriviaServiceTests
     }
 
     [Fact]
+    public async Task ClearedAnswer_CountsAsNoAnswer_InTicksCountAndRecap()
+    {
+        await StartGameAsync();
+        var ann = await JoinAsync("Ann");
+        await AdvanceToAsync(Number);
+        await AnswerAsync(ann, Number, "1975");
+        await AnswerAsync(ann, Number, "");
+
+        var host = await _service.GetHostStateAsync();
+        Assert.Equal(0, host.AnsweredCount);
+        Assert.False(Assert.Single(host.Display.Players).HasAnswered);
+
+        await LockRoundAsync();
+        await StartRecapAsync();
+        await NextAsync();
+        var recap = (await _service.GetPlayerStateAsync(ann.Id, ann.Token)).Recap!;
+        Assert.Equal(Number, recap.Slide.SlideId);
+        Assert.Equal("none", recap.Result);
+    }
+
+    [Fact]
+    public async Task ClearedFreeText_HasNoGradingRow()
+    {
+        var (ann, _) = await PlayLockedRoundOneAsync();
+        await StartRecapAsync();
+        await ShowScoreboardAsync();
+        await AdvanceToAsync(FreeText);
+        await AnswerAsync(ann, FreeText, "Jaws");
+        await AnswerAsync(ann, FreeText, "   ");
+
+        await LockRoundAsync();
+
+        Assert.Empty((await _service.GetHostStateAsync()).Grading);
+    }
+
+    [Fact]
     public async Task SaveAnswer_GroupedNumber_IsSaved()
     {
         await StartGameAsync();

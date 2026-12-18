@@ -22,6 +22,7 @@ internal sealed class GameSnapshot
     public IReadOnlySet<int> Shown { get; }
     public IReadOnlySet<int> Locked { get; }
     public IReadOnlyList<PlayerDto> Players { get; }
+    /// <summary>Answers with a non-blank value; a cleared answer counts as no answer.</summary>
     public IReadOnlyList<AnswerDto> Answers { get; }
 
     private readonly Dictionary<int, SlideDto> _slideById;
@@ -35,7 +36,7 @@ internal sealed class GameSnapshot
         Shown = shown.ToHashSet();
         Locked = locks.Select(l => l.RoundNumber).ToHashSet();
         Players = players.ToList();
-        Answers = answers.ToList();
+        Answers = answers.Where(a => !string.IsNullOrWhiteSpace(a.Value)).ToList();
         _slideById = Slides.ToDictionary(s => s.SlideId);
     }
 
