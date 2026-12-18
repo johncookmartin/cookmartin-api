@@ -32,6 +32,6 @@ public interface ITriviaRepository
     Task SetAutoGradeAsync(IWriteDb writeDb, Guid playerId, int slideId, decimal autoPoints, bool isMatched);
     Task SetOverrideGradeAsync(IWriteDb writeDb, Guid playerId, int slideId, decimal? overridePoints);
     Task<IEnumerable<int>> GetShownSlidesAsync(int gameId);
-    Task LockRoundAsync(IWriteDb writeDb, int gameId, int roundNumber);
+    Task LockRoundAsync(IWriteDb writeDb, int gameId, int roundNumber, int expectedPosition);
     Task<IEnumerable<RoundLockDto>> GetRoundLocksAsync(int gameId);
 }

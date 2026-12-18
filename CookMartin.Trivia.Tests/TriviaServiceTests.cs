@@ -238,6 +238,57 @@ public class TriviaServiceTests
         Assert.True(_repo.Games[0].IsActive);
     }
 
+    // ---- Lock versus Next ----
+
+    [Fact]
+    public async Task LockCommitsBetweenNextReadAndWrite_NextIsRejected()
+    {
+        await StartGameAsync();
+        await AdvanceToAsync(MultipleChoice);
+        var flow = await FlowAsync();
+        _repo.BeforeFlowWrite = _ =>
+        {
+            _repo.BeforeFlowWrite = null;
+            _service.LockRoundAsync(flow).GetAwaiter().GetResult();
+        };
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => _service.NextAsync(flow));
+
+        Assert.Equal("The game moved on, try again", ex.Message);
+        Assert.Contains((1, 1), _repo.Locks);
+        Assert.Equal(MultipleChoice, _repo.Games[0].CurrentPosition);
+        Assert.DoesNotContain((1, Number), _repo.Shown);
+    }
+
+    [Fact]
+    public async Task NextCommitsBetweenLockReadAndWrite_LockIsRejected()
+    {
+        await StartGameAsync();
+        await AdvanceToAsync(MultipleChoice);
+        var flow = await FlowAsync();
+        _repo.BeforeLockWrite = _ =>
+        {
+            _repo.BeforeLockWrite = null;
+            _service.NextAsync(flow).GetAwaiter().GetResult();
+        };
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => _service.LockRoundAsync(flow));
+
+        Assert.Equal("The game moved on, try again", ex.Message);
+        Assert.Empty(_repo.Locks);
+        Assert.Equal(Number, _repo.Games[0].CurrentPosition);
+    }
+
+    [Fact]
+    public async Task Previous_InLockedRound_ReturnsToShownSlide()
+    {
+        await PlayLockedRoundOneAsync();
+
+        await _service.PreviousAsync(await FlowAsync());
+
+        Assert.Equal(MultipleChoice, _repo.Games[0].CurrentPosition);
+    }
+
     // ---- B7: removing a player regrades number questions ----
 
     [Fact]

@@ -253,11 +253,12 @@ public class TriviaRepository : ITriviaRepository
         return await _readDb.QueryAsync<int, DynamicParameters>("trivia.stp_GetShownSlides", parameters);
     }
 
-    public async Task LockRoundAsync(IWriteDb writeDb, int gameId, int roundNumber)
+    public async Task LockRoundAsync(IWriteDb writeDb, int gameId, int roundNumber, int expectedPosition)
     {
         var parameters = new DynamicParameters();
-        parameters.Add("@GameId",      gameId);
-        parameters.Add("@RoundNumber", roundNumber);
+        parameters.Add("@GameId",           gameId);
+        parameters.Add("@RoundNumber",      roundNumber);
+        parameters.Add("@ExpectedPosition", expectedPosition);
 
         await writeDb.ExecuteAsync("trivia.stp_LockRound", parameters);
     }

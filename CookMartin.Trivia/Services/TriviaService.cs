@@ -85,7 +85,7 @@ public class TriviaService : ITriviaService
 
         await _transactionRunner.ExecuteAsync(async writeDb =>
         {
-            await _repository.LockRoundAsync(writeDb, snapshot.Game.GameId, round);
+            await _repository.LockRoundAsync(writeDb, snapshot.Game.GameId, round, snapshot.Game.CurrentPosition);
             await AutoGradeAsync(writeDb, snapshot.Game.GameId, questions);
         });
     }

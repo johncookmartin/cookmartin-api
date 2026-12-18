@@ -27,7 +27,7 @@ CookMartin.Trivia/
 - `Flow`, `Grading` and `Scoring` are pure static code with no data access; tests cover them directly.
 - `TriviaService` reads first, through `GameSnapshot.LoadAsync`, then writes inside one `ITransactionRunner.ExecuteAsync`.
 - State reads (host, display, player, show winners) use the current game: the active game, else the most recent game of the last 24 hours. Every other write needs the active game.
-- Host flow actions (next, previous, lock, recap, scoreboard, end) take the `FlowState` the client last saw (`HostState.Flow`) and throw "The game moved on, try again" (409) when the game is elsewhere. Moves then call `UpdateGameFlowAsync` with the phase and position they read; the proc throws 50020 when another move landed first.
+- Host flow actions (next, previous, lock, recap, scoreboard, end) take the `FlowState` the client last saw (`HostState.Flow`) and throw "The game moved on, try again" (409) when the game is elsewhere. Moves then call `UpdateGameFlowAsync` with the phase and position they read; the proc throws 50020 when another move landed first, or when the move enters an unshown slide of a locked round. `LockRoundAsync` passes the position it read; `stp_LockRound` throws 50020 when the game moved.
 - Rule violations throw `InvalidOperationException` (409) or `ArgumentException` (400); `TriviaEndpoints.Fail` maps them.
 
 ## Dependencies

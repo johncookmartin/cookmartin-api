@@ -74,6 +74,9 @@ internal sealed class FakeTriviaRepository : ITriviaRepository
         BeforeFlowWrite?.Invoke(game);
         if (game.Phase != expectedPhase || game.CurrentPosition != expectedPosition)
             throw new InvalidOperationException("The game moved on, try again");
+        var round = Slides.FirstOrDefault(s => s.DeckId == game.DeckId && s.Position == currentPosition)?.RoundNumber;
+        if (phase == "Slides" && !Shown.Contains((gameId, currentPosition)) && round is { } r && Locks.Contains((gameId, r)))
+            throw new InvalidOperationException("The game moved on, try again");
         FlowWrites++;
         if (phase == "Slides") Shown.Add((gameId, currentPosition));
         if (game.CurrentPosition != currentPosition)
@@ -172,8 +175,15 @@ internal sealed class FakeTriviaRepository : ITriviaRepository
     public Task<IEnumerable<int>> GetShownSlidesAsync(int gameId) =>
         Task.FromResult<IEnumerable<int>>(Shown.Where(s => s.GameId == gameId).Select(s => s.Position).ToList());
 
-    public Task LockRoundAsync(IWriteDb writeDb, int gameId, int roundNumber)
+    /// <summary>Runs before each round lock's check, to simulate a move landing first.</summary>
+    public Action<GameDto>? BeforeLockWrite { get; set; }
+
+    public Task LockRoundAsync(IWriteDb writeDb, int gameId, int roundNumber, int expectedPosition)
     {
+        var game = Game(gameId);
+        BeforeLockWrite?.Invoke(game);
+        if (!game.IsActive || game.Phase != "Slides" || game.CurrentPosition != expectedPosition)
+            throw new InvalidOperationException("The game moved on, try again");
         if (Locks.Contains((gameId, roundNumber))) throw new InvalidOperationException("Round already locked");
         Locks.Add((gameId, roundNumber));
         return Task.CompletedTask;
