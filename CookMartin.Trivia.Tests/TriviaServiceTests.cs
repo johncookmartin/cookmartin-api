@@ -159,6 +159,24 @@ public class TriviaServiceTests
         Assert.Empty(_repo.Answers);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task SaveAnswer_EmptyNumber_ClearsAnswer(string cleared)
+    {
+        await StartGameAsync();
+        var ann = await JoinAsync("Ann");
+        await AdvanceToAsync(Number);
+        await AnswerAsync(ann, Number, "1975");
+
+        await AnswerAsync(ann, Number, cleared);
+        await LockRoundAsync();
+
+        var answer = Assert.Single(_repo.Answers).Answer;
+        Assert.Equal(cleared, answer.Value);
+        Assert.Equal(0, answer.AutoPoints);
+    }
+
     [Fact]
     public async Task SaveAnswer_GroupedNumber_IsSaved()
     {

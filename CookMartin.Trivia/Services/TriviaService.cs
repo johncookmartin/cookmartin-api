@@ -193,7 +193,7 @@ public class TriviaService : ITriviaService
         var current = slides.FirstOrDefault(s => s.Position == game.CurrentPosition);
         if (slide is null || current is null || slide.RoundNumber != current.RoundNumber)
             throw new InvalidOperationException("Question is not in the current round");
-        if (GameSnapshot.TypeOf(slide) == QuestionType.Number && !AnswerParsing.TryParseNumber(value, out _))
+        if (GameSnapshot.TypeOf(slide) == QuestionType.Number && !string.IsNullOrWhiteSpace(value) && !AnswerParsing.TryParseNumber(value, out _))
             throw new ArgumentException("Enter a number");
         await _transactionRunner.ExecuteAsync(writeDb =>
             _repository.UpsertAnswerAsync(writeDb, playerId, deviceToken, slideId, value));
