@@ -14,6 +14,7 @@ public class TriviaService : ITriviaService
 {
     private const int MaxNameLength = 40;
     private const int MaxAnswerLength = 500;
+    private const string MovedOn = "The game moved on, try again";
     private static readonly HashSet<string> MediaCommands = ["play", "pause", "replay"];
     private static readonly HashSet<string> MediaStatuses = ["loading", "ready", "playing", "failed"];
     private static readonly TimeSpan RecentWindow = TimeSpan.FromHours(24);
@@ -64,17 +65,18 @@ public class TriviaService : ITriviaService
         return await _transactionRunner.ExecuteAsync(writeDb => _repository.CreateGameAsync(writeDb, deckId));
     }
 
-    public Task NextAsync() => MoveAsync(s => GameFlow.Next(s.Flow, s.SlideRefs, s.Locked, s.Shown));
+    public Task NextAsync(FlowState expected) => MoveAsync(expected, s => GameFlow.Next(s.Flow, s.SlideRefs, s.Locked, s.Shown));
 
-    public Task PreviousAsync() => MoveAsync(s => GameFlow.Previous(s.Flow, s.SlideRefs, s.Shown));
+    public Task PreviousAsync(FlowState expected) => MoveAsync(expected, s => GameFlow.Previous(s.Flow, s.SlideRefs, s.Shown));
 
-    public Task StartRecapAsync() => MoveAsync(s => GameFlow.StartRecap(s.Flow, s.SlideRefs, s.Locked, s.Shown));
+    public Task StartRecapAsync(FlowState expected) => MoveAsync(expected, s => GameFlow.StartRecap(s.Flow, s.SlideRefs, s.Locked, s.Shown));
 
-    public Task ShowScoreboardAsync() => MoveAsync(s => GameFlow.ShowScoreboard(s.Flow, s.SlideRefs, s.Locked));
+    public Task ShowScoreboardAsync(FlowState expected) => MoveAsync(expected, s => GameFlow.ShowScoreboard(s.Flow, s.SlideRefs, s.Locked));
 
-    public async Task LockRoundAsync()
+    public async Task LockRoundAsync(FlowState expected)
     {
         var snapshot = await LoadActiveAsync();
+        EnsureAt(snapshot.Game, expected);
         var round = snapshot.CurrentRound;
         if (snapshot.Game.Phase != GamePhase.Slides || round == 0)
             throw new InvalidOperationException("Locking is only available during a round");
@@ -94,9 +96,10 @@ public class TriviaService : ITriviaService
         await _transactionRunner.ExecuteAsync(writeDb => _repository.SetShowWinnersAsync(writeDb, game.GameId, show));
     }
 
-    public async Task EndGameAsync()
+    public async Task EndGameAsync(FlowState expected)
     {
         var game = await GetActiveGameOrThrowAsync();
+        EnsureAt(game, expected);
         await _transactionRunner.ExecuteAsync(writeDb => _repository.EndGameAsync(writeDb, game.GameId));
     }
 
@@ -132,7 +135,7 @@ public class TriviaService : ITriviaService
     public async Task<HostState> GetHostStateAsync()
     {
         var game = await GetCurrentGameAsync();
-        if (game is null) return new HostState(GameSnapshot.EmptyDisplay, null, 0, false, []);
+        if (game is null) return new HostState(GameSnapshot.EmptyDisplay, null, 0, false, [], GameFlow.Start());
         var snapshot = await GameSnapshot.LoadAsync(_repository, game);
         return snapshot.Host(game.ShowWinners ? await GetWinnersBoardAsync() : null);
     }
@@ -246,9 +249,17 @@ public class TriviaService : ITriviaService
     private async Task<GameSnapshot> LoadActiveAsync() =>
         await GameSnapshot.LoadAsync(_repository, await GetActiveGameOrThrowAsync());
 
-    private async Task MoveAsync(Func<GameSnapshot, FlowState> move)
+    /// <summary>Throws the moved-on conflict unless the game is at the flow the client last saw.</summary>
+    private static void EnsureAt(GameDto game, FlowState expected)
+    {
+        if (new FlowState(game.Phase, game.CurrentPosition, game.RecapPosition) != expected)
+            throw new InvalidOperationException(MovedOn);
+    }
+
+    private async Task MoveAsync(FlowState expected, Func<GameSnapshot, FlowState> move)
     {
         var snapshot = await LoadActiveAsync();
+        EnsureAt(snapshot.Game, expected);
         var next = move(snapshot);
         await _transactionRunner.ExecuteAsync(writeDb =>
             _repository.UpdateGameFlowAsync(writeDb, snapshot.Game.GameId, snapshot.Game.Phase, snapshot.Game.CurrentPosition,

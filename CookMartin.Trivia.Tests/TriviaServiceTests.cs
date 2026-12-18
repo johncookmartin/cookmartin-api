@@ -39,8 +39,21 @@ public class TriviaServiceTests
     private async Task AdvanceToAsync(int position)
     {
         while ((await _repo.GetActiveGameAsync())!.CurrentPosition < position || (await _repo.GetActiveGameAsync())!.Phase != GamePhase.Slides)
-            await _service.NextAsync();
+            await NextAsync();
     }
+
+    /// <summary>The flow the host sees, as the host controls send it.</summary>
+    private async Task<FlowState> FlowAsync() => (await _service.GetHostStateAsync()).Flow;
+
+    private async Task NextAsync() => await _service.NextAsync(await FlowAsync());
+
+    private async Task LockRoundAsync() => await _service.LockRoundAsync(await FlowAsync());
+
+    private async Task StartRecapAsync() => await _service.StartRecapAsync(await FlowAsync());
+
+    private async Task ShowScoreboardAsync() => await _service.ShowScoreboardAsync(await FlowAsync());
+
+    private async Task EndGameAsync() => await _service.EndGameAsync(await FlowAsync());
 
     private Task AnswerAsync((Guid Id, Guid Token) player, int slideId, string value) =>
         _service.SaveAnswerAsync(player.Id, player.Token, slideId, value);
@@ -57,7 +70,7 @@ public class TriviaServiceTests
         await AdvanceToAsync(Number);
         await AnswerAsync(ann, Number, "1975");
         await AnswerAsync(bob, Number, "2000");
-        await _service.LockRoundAsync();
+        await LockRoundAsync();
         return (ann, bob);
     }
 
@@ -67,7 +80,7 @@ public class TriviaServiceTests
     public async Task EndGame_DisplayShowsFinalStandings()
     {
         await PlayLockedRoundOneAsync();
-        await _service.EndGameAsync();
+        await EndGameAsync();
 
         var display = await _service.GetDisplayStateAsync();
 
@@ -83,7 +96,7 @@ public class TriviaServiceTests
     public async Task EndGame_PlayerOfThatGame_GetsValidFinalState()
     {
         var (ann, _) = await PlayLockedRoundOneAsync();
-        await _service.EndGameAsync();
+        await EndGameAsync();
 
         var state = await _service.GetPlayerStateAsync(ann.Id, ann.Token);
 
@@ -97,7 +110,7 @@ public class TriviaServiceTests
     public async Task ShowWinners_AfterGameEnded_DisplayCarriesBoard()
     {
         await PlayLockedRoundOneAsync();
-        await _service.EndGameAsync();
+        await EndGameAsync();
 
         await _service.SetShowWinnersAsync(true);
         var display = await _service.GetDisplayStateAsync();
@@ -125,7 +138,7 @@ public class TriviaServiceTests
         await PlayLockedRoundOneAsync();
         var before = _repo.FlowWrites;
 
-        await _service.EndGameAsync();
+        await EndGameAsync();
 
         Assert.Equal(before, _repo.FlowWrites);
         Assert.Equal(GamePhase.Final, _repo.Games[0].Phase);
@@ -179,10 +192,50 @@ public class TriviaServiceTests
         await AdvanceToAsync(MultipleChoice);
         _repo.BeforeFlowWrite = game => game.CurrentPosition = Number;
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(_service.NextAsync);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(NextAsync);
 
         Assert.Equal("The game moved on, try again", ex.Message);
         Assert.Equal(Number, _repo.Games[0].CurrentPosition);
+    }
+
+    [Fact]
+    public async Task Next_WithStaleClientPosition_IsRejected()
+    {
+        await StartGameAsync();
+        await AdvanceToAsync(MultipleChoice);
+        var stale = await FlowAsync();
+        await _service.NextAsync(stale);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => _service.NextAsync(stale));
+
+        Assert.Equal("The game moved on, try again", ex.Message);
+        Assert.Equal(Number, _repo.Games[0].CurrentPosition);
+    }
+
+    [Fact]
+    public async Task Next_DuringRecap_WithStaleClientRecapPosition_IsRejected()
+    {
+        await PlayLockedRoundOneAsync();
+        await StartRecapAsync();
+        var stale = await FlowAsync();
+        await _service.NextAsync(stale);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.NextAsync(stale));
+
+        Assert.Equal(GamePhase.Recap, _repo.Games[0].Phase);
+        Assert.Equal(Number, _repo.Games[0].RecapPosition);
+    }
+
+    [Fact]
+    public async Task EndGame_WithStaleClientPosition_IsRejected()
+    {
+        await StartGameAsync();
+        var stale = await FlowAsync();
+        await NextAsync();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.EndGameAsync(stale));
+
+        Assert.True(_repo.Games[0].IsActive);
     }
 
     // ---- B7: removing a player regrades number questions ----
@@ -196,7 +249,7 @@ public class TriviaServiceTests
         await AdvanceToAsync(Number);
         await AnswerAsync(ann, Number, "1980");
         await AnswerAsync(bob, Number, "1975");
-        await _service.LockRoundAsync();
+        await LockRoundAsync();
         Assert.Equal(0, _repo.Answers.Single(a => a.Answer.PlayerId == ann.Id).Answer.AutoPoints);
 
         await _service.RemovePlayerAsync(bob.Id);
@@ -212,12 +265,12 @@ public class TriviaServiceTests
     public async Task Scoreboard_CountsLockedRoundsOnly()
     {
         var (ann, _) = await PlayLockedRoundOneAsync();
-        await _service.StartRecapAsync();
-        await _service.ShowScoreboardAsync();
+        await StartRecapAsync();
+        await ShowScoreboardAsync();
         await AdvanceToAsync(FreeText);
         await AnswerAsync(ann, FreeText, "Jaws");
         _repo.Answers.Single(a => a.Answer.SlideId == FreeText).Answer.AutoPoints = 2;
-        await _service.EndGameAsync();
+        await EndGameAsync();
 
         var board = (await _service.GetDisplayStateAsync()).Scoreboard!;
 
@@ -237,10 +290,10 @@ public class TriviaServiceTests
         await AdvanceToAsync(Number);
         await AnswerAsync(bob, Number, "1980");
         await AnswerAsync(ann, Number, "2000");
-        await _service.LockRoundAsync();
+        await LockRoundAsync();
         await _service.OverrideGradeAsync(bob.Id, Number, 1);
 
-        await _service.StartRecapAsync();
+        await StartRecapAsync();
         var display = await _service.GetDisplayStateAsync();
         Assert.Equal(MultipleChoice, display.Recap!.Slide.SlideId);
         Assert.Equal(1, display.Recap.CorrectCount);
@@ -248,7 +301,7 @@ public class TriviaServiceTests
         Assert.Equal("wrong", (await _service.GetPlayerStateAsync(bob.Id, bob.Token)).Recap!.Result);
         Assert.Equal("none", (await _service.GetPlayerStateAsync(cid.Id, cid.Token)).Recap!.Result);
 
-        await _service.NextAsync();
+        await NextAsync();
         var bobRecap = (await _service.GetPlayerStateAsync(bob.Id, bob.Token)).Recap!;
         Assert.Equal(Number, bobRecap.Slide.SlideId);
         Assert.Equal("partial", bobRecap.Result);

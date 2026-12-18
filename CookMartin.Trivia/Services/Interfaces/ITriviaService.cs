@@ -1,5 +1,6 @@
 using CookMartin.Data.Models.Trivia;
 using CookMartin.Trivia.Decks;
+using CookMartin.Trivia.Flow;
 
 namespace CookMartin.Trivia.Services.Interfaces;
 
@@ -8,13 +9,13 @@ public interface ITriviaService
     Task<int> ImportDeckAsync(DeckDefinition deck);
     Task<IEnumerable<DeckDto>> GetDecksAsync();
     Task<int> StartGameAsync(int deckId);
-    Task NextAsync();
-    Task PreviousAsync();
-    Task LockRoundAsync();
-    Task StartRecapAsync();
-    Task ShowScoreboardAsync();
+    Task NextAsync(FlowState expected);
+    Task PreviousAsync(FlowState expected);
+    Task LockRoundAsync(FlowState expected);
+    Task StartRecapAsync(FlowState expected);
+    Task ShowScoreboardAsync(FlowState expected);
     Task SetShowWinnersAsync(bool show);
-    Task EndGameAsync();
+    Task EndGameAsync(FlowState expected);
     Task SetMediaCommandAsync(string command);
     Task OverrideGradeAsync(Guid playerId, int slideId, decimal points);
     Task RemovePlayerAsync(Guid playerId);

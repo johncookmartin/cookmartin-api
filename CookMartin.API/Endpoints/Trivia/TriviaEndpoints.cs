@@ -1,6 +1,7 @@
 using CookMartin.API.Hubs;
 using CookMartin.API.Models.Trivia;
 using CookMartin.Trivia.Decks;
+using CookMartin.Trivia.Flow;
 using CookMartin.Trivia.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
@@ -80,23 +81,23 @@ public static class TriviaEndpoints
             }, logger))
             .WithName("StartTriviaGame");
 
-        hostGroup.MapPost("next", (ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(trivia.NextAsync, hub, GameChanged, logger)).WithName("TriviaNext");
+        hostGroup.MapPost("next", (HostFlowRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
+            Mutate(() => trivia.NextAsync(Expected(request)), hub, GameChanged, logger)).WithName("TriviaNext");
 
-        hostGroup.MapPost("previous", (ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(trivia.PreviousAsync, hub, GameChanged, logger)).WithName("TriviaPrevious");
+        hostGroup.MapPost("previous", (HostFlowRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
+            Mutate(() => trivia.PreviousAsync(Expected(request)), hub, GameChanged, logger)).WithName("TriviaPrevious");
 
-        hostGroup.MapPost("lock-round", (ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(trivia.LockRoundAsync, hub, GameChanged, logger)).WithName("TriviaLockRound");
+        hostGroup.MapPost("lock-round", (HostFlowRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
+            Mutate(() => trivia.LockRoundAsync(Expected(request)), hub, GameChanged, logger)).WithName("TriviaLockRound");
 
-        hostGroup.MapPost("recap", (ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(trivia.StartRecapAsync, hub, GameChanged, logger)).WithName("TriviaRecap");
+        hostGroup.MapPost("recap", (HostFlowRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
+            Mutate(() => trivia.StartRecapAsync(Expected(request)), hub, GameChanged, logger)).WithName("TriviaRecap");
 
-        hostGroup.MapPost("scoreboard", (ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(trivia.ShowScoreboardAsync, hub, GameChanged, logger)).WithName("TriviaScoreboard");
+        hostGroup.MapPost("scoreboard", (HostFlowRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
+            Mutate(() => trivia.ShowScoreboardAsync(Expected(request)), hub, GameChanged, logger)).WithName("TriviaScoreboard");
 
-        hostGroup.MapPost("end", (ITriviaService trivia, IHubContext<TriviaHub> hub) =>
-            Mutate(trivia.EndGameAsync, hub, GameChanged, logger)).WithName("TriviaEnd");
+        hostGroup.MapPost("end", (HostFlowRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
+            Mutate(() => trivia.EndGameAsync(Expected(request)), hub, GameChanged, logger)).WithName("TriviaEnd");
 
         hostGroup.MapPost("winners", (ShowWinnersRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
             Mutate(() => trivia.SetShowWinnersAsync(request.Show), hub, GameChanged, logger))
@@ -114,6 +115,9 @@ public static class TriviaEndpoints
             Mutate(() => trivia.RemovePlayerAsync(playerId), hub, GameChanged, logger))
             .WithName("TriviaRemovePlayer");
     }
+
+    private static FlowState Expected(HostFlowRequest request) =>
+        new(request.Phase, request.CurrentPosition, request.RecapPosition);
 
     private static async Task<IResult> Read<T>(Func<Task<T>> read, ILogger logger)
     {

@@ -1,3 +1,4 @@
+using CookMartin.Trivia.Flow;
 using CookMartin.Trivia.Scoring;
 
 namespace CookMartin.Trivia.Services;
@@ -54,7 +55,8 @@ public sealed record HostState(
     string? CorrectAnswer,
     int AnsweredCount,
     bool RoundLocked,
-    IReadOnlyList<GradingRow> Grading);
+    IReadOnlyList<GradingRow> Grading,
+    FlowState Flow);
 
 public sealed record MyAnswer(int SlideId, string Value);
 

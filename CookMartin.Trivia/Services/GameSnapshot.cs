@@ -119,7 +119,8 @@ internal sealed class GameSnapshot
             RoundLocked ? question?.Answer : null,
             Game.Phase == GamePhase.Slides && question is not null ? AnswersFor(question.SlideId).Count() : 0,
             RoundLocked,
-            grading);
+            grading,
+            Flow);
     }
 
     public PlayerState Player(Guid playerId)
