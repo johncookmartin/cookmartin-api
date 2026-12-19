@@ -145,6 +145,19 @@ public class TriviaServiceTests
         Assert.Equal("Ann", _repo.Players[0].Name);
     }
 
+    [Fact]
+    public async Task DisplayWithNoGame_ListsJoinedPlayers()
+    {
+        await JoinAsync("Ann");
+        await JoinAsync("Bob");
+
+        var display = await _service.GetDisplayStateAsync();
+
+        Assert.Null(display.GameId);
+        Assert.Equal(new[] { "Ann", "Bob" }, display.Players.Select(p => p.Name).OrderBy(n => n));
+        Assert.All(display.Players, p => Assert.False(p.HasAnswered));
+    }
+
     // ---- B1: ending a game ----
 
     [Fact]

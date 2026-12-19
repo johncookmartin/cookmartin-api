@@ -153,7 +153,15 @@ public class TriviaService : ITriviaService
     public async Task<DisplayState> GetDisplayStateAsync()
     {
         var game = await GetCurrentGameAsync();
-        if (game is null) return GameSnapshot.EmptyDisplay with { LastGame = await GetLastGameResultsAsync() };
+        if (game is null)
+        {
+            var players = await _repository.GetPlayersAsync();
+            return GameSnapshot.EmptyDisplay with
+            {
+                Players = players.Select(p => new PlayerTick(p.PlayerId, p.Name, p.Avatar, false)).ToList(),
+                LastGame = await GetLastGameResultsAsync(),
+            };
+        }
         var snapshot = await GameSnapshot.LoadAsync(_repository, game);
         return snapshot.Display(game.ShowWinners ? await GetWinnersBoardAsync() : null);
     }
