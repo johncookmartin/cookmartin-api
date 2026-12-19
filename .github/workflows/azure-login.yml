@@ -34,6 +34,9 @@ jobs:
         with:
           dotnet-version: ${{env.DOTNET_VERSION}}
 
+      - name: dotnet test
+        run: dotnet test CookMartin.Trivia.Tests/CookMartin.Trivia.Tests.csproj -c Release
+
       # Run dotnet build and publish
       - name: dotnet build and publish
         run: |

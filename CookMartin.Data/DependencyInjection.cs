@@ -6,6 +6,8 @@ using CookMartin.Data.SqlAccess.NoteCard.Interfaces;
 using CookMartin.Data.SqlAccess.NoteCard.Repositories;
 using CookMartin.Data.SqlAccess.Oscar;
 using CookMartin.Data.SqlAccess.Oscar.Interfaces;
+using CookMartin.Data.SqlAccess.Trivia;
+using CookMartin.Data.SqlAccess.Trivia.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CookMartin.Data;
@@ -23,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<INotecardRepository, NotecardRepository>();
         services.AddScoped<IQuizRepository, QuizRepository>();
         services.AddScoped<IOscarRepository, OscarRepository>();
+        services.AddScoped<ITriviaRepository, TriviaRepository>();
 
         services.AddScoped<IBudgetCollectionRepository, BudgetCollectionRepository>();
         services.AddScoped<IBudgetRepository, BudgetRepository>();

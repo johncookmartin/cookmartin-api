@@ -4,6 +4,7 @@ using CookMartin.Budget;
 using CookMartin.Data;
 using CookMartin.NoteCard;
 using CookMartin.Oscar;
+using CookMartin.Trivia;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Identity.Web;
 using Microsoft.OpenApi;
@@ -21,6 +22,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddDbService();
 builder.Services.AddNoteCardServices();
 builder.Services.AddOscarServices();
+builder.Services.AddTriviaServices();
 builder.Services.AddBudgetServices();
 builder.Services.AddBlobServices(builder.Configuration);
 
@@ -75,6 +77,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapHub<CookMartin.API.Hubs.OscarHub>("/hubs/oscar");
+app.MapHub<CookMartin.API.Hubs.TriviaHub>("/hubs/trivia");
 
 app.MapGet("/health", () => Results.Ok(new { ok = true, message = "API is healthy" }))
     .WithName("HealthCheck")

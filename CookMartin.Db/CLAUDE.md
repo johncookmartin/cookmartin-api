@@ -1,3 +1,4 @@
+<!-- Updated: 2026-12-17 23:23:30 UTC -->
 # CookMartin.Db
 
 SQL Server Database project (SSDT). Owns all schema definitions and stored procedures. No C# code — deployed via DACPAC.
@@ -9,15 +10,18 @@ CookMartin.Db/
 ├── Security/
 │   ├── note.sql             # CREATE SCHEMA note
 │   ├── oscar.sql            # CREATE SCHEMA oscar
-│   └── budget.sql           # CREATE SCHEMA budget
+│   ├── budget.sql           # CREATE SCHEMA budget
+│   └── trivia.sql           # CREATE SCHEMA trivia
 ├── Tables/
 │   ├── note.*               # Collections, Notecards, Quizzes, QuizInstances
 │   ├── oscar.*              # Categories, Nominees, Picks
-│   └── budget.*             # Collections, Budgets, BudgetItems, RecurringItems, CollectionUsers
+│   ├── budget.*             # Collections, Budgets, BudgetItems, RecurringItems, CollectionUsers
+│   └── trivia.*             # Decks, Slides, Games, Players, Answers, RoundLocks, ShownSlides
 ├── Programmability/
 │   ├── note/                # ~20 stored procedures for NoteCard
 │   ├── oscar/               # ~7 stored procedures for ballot management
-│   └── budget/              # ~20 stored procedures for budget management
+│   ├── budget/              # ~20 stored procedures for budget management
+│   └── trivia/              # Stored procedures for Movie Trivia decks, games, players and answers
 ├── Script.PostDeployment.sql
 ├── seed_oscar_2026.sql      # Seeds 98th Academy Awards nominees (24 categories)
 └── Collections.sql
@@ -30,6 +34,7 @@ CookMartin.Db/
 | `note`     | NoteCard           |
 | `oscar`    | Oscar              |
 | `budget`   | Budget             |
+| `trivia`   | Trivia             |
 
 ## Stored Procedure Naming Convention
 
