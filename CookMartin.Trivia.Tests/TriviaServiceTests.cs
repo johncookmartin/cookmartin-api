@@ -158,6 +158,17 @@ public class TriviaServiceTests
         Assert.All(display.Players, p => Assert.False(p.HasAnswered));
     }
 
+    [Fact]
+    public async Task StartGame_GoesStraightToFirstSlide()
+    {
+        await StartGameAsync();
+
+        var display = await _service.GetDisplayStateAsync();
+
+        Assert.Equal(GamePhase.Slides, display.Phase);
+        Assert.Equal(1, display.Slide!.Position);
+    }
+
     // ---- B1: ending a game ----
 
     [Fact]
@@ -289,7 +300,7 @@ public class TriviaServiceTests
 
         var display = await _service.GetDisplayStateAsync();
         Assert.Equal(gameId, display.GameId);
-        Assert.Equal(GamePhase.Lobby, display.Phase);
+        Assert.Equal(GamePhase.Slides, display.Phase);
         Assert.Null(display.LastGame);
     }
 
@@ -563,7 +574,7 @@ public class TriviaServiceTests
         await EndGameAsync();
 
         await _service.StartGameAsync(deckId);
-        Assert.Equal(GamePhase.Lobby, (await _service.GetPlayerStateAsync(ann.Id, ann.Token)).Phase);
+        Assert.Equal(GamePhase.Slides, (await _service.GetPlayerStateAsync(ann.Id, ann.Token)).Phase);
         await AdvanceToAsync(MultipleChoice);
         await AnswerAsync(ann, MultipleChoice, "B");
 

@@ -62,7 +62,9 @@ public class TriviaService : ITriviaService
     public async Task<int> StartGameAsync(int deckId)
     {
         if ((await _repository.GetDecksAsync()).All(d => d.DeckId != deckId)) throw new ArgumentException("Deck not found");
-        return await _transactionRunner.ExecuteAsync(writeDb => _repository.CreateGameAsync(writeDb, deckId));
+        var gameId = await _transactionRunner.ExecuteAsync(writeDb => _repository.CreateGameAsync(writeDb, deckId));
+        await NextAsync(GameFlow.Start());
+        return gameId;
     }
 
     public Task NextAsync(FlowState expected) => MoveAsync(expected, s => GameFlow.Next(s.Flow, s.SlideRefs, s.Locked, s.Shown));
