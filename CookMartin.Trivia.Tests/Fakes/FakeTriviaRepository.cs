@@ -58,7 +58,8 @@ internal sealed class FakeTriviaRepository : ITriviaRepository
         var game = Game(gameId);
         game.Phase = "Final";
         game.IsActive = false;
-        game.EndedDate = DateTime.UtcNow;
+        _clock = _clock.AddMinutes(1);
+        game.EndedDate = _clock;
         return Task.CompletedTask;
     }
 
@@ -116,7 +117,8 @@ internal sealed class FakeTriviaRepository : ITriviaRepository
     {
         if (Players.Any(p => !p.IsRemoved && string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException("Duplicate name");
-        Players.Add(new PlayerDto { PlayerId = playerId, Name = name, Avatar = avatar, DeviceToken = deviceToken });
+        _clock = _clock.AddMinutes(1);
+        Players.Add(new PlayerDto { PlayerId = playerId, JoinedDate = _clock, Name = name, Avatar = avatar, DeviceToken = deviceToken });
         return Task.CompletedTask;
     }
 

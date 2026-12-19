@@ -7,4 +7,5 @@ public class PlayerDto
     public string Avatar { get; set; } = string.Empty;
     public Guid DeviceToken { get; set; }
     public bool IsRemoved { get; set; }
+    public DateTime JoinedDate { get; set; }
 }

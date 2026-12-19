@@ -205,7 +205,7 @@ public class TriviaService : ITriviaService
         var player = await _repository.GetPlayerAsync(playerId);
         if (player is null || player.IsRemoved) return Invalid(game?.GameId, game?.Phase ?? GamePhase.Lobby, "PlayerRemoved");
         if (player.DeviceToken != deviceToken) return Invalid(game?.GameId, game?.Phase ?? GamePhase.Lobby, "DeviceReplaced");
-        if (game is null) return new PlayerState(null, GamePhase.Lobby, true, null, null, [], [], false, null, null);
+        if (game is null || player.JoinedDate > game.EndedDate) return new PlayerState(null, GamePhase.Lobby, true, null, null, [], [], false, null, null);
 
         var snapshot = await GameSnapshot.LoadAsync(_repository, game);
         return snapshot.Player(playerId);

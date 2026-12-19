@@ -379,6 +379,20 @@ public class TriviaServiceTests
     }
 
     [Fact]
+    public async Task Join_AfterGameEnded_IsWaitingForNextGame()
+    {
+        await StartGameAsync();
+        await EndGameAsync();
+        var ann = await JoinAsync("Ann");
+
+        var state = await _service.GetPlayerStateAsync(ann.Id, ann.Token);
+
+        Assert.True(state.Valid);
+        Assert.Null(state.GameId);
+        Assert.Equal(GamePhase.Lobby, state.Phase);
+    }
+
+    [Fact]
     public async Task Join_ExistingNameInAnyGame_OffersRejoin()
     {
         await JoinAsync("Ann");
