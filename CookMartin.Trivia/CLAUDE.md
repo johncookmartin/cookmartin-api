@@ -1,4 +1,4 @@
-<!-- Updated: 2026-12-17 23:23:30 UTC -->
+<!-- Updated: 2026-12-18 12:00:00 UTC -->
 # CookMartin.Trivia
 
 Business logic for the Movie Trivia party game. The host imports a JSON deck, runs one live game at a time, and players answer on their phones while the display shows slides, recaps and scoreboards. All live state is in the `trivia` schema; nothing is held in memory.
@@ -26,7 +26,8 @@ CookMartin.Trivia/
 
 - `Flow`, `Grading` and `Scoring` are pure static code with no data access; tests cover them directly.
 - `TriviaService` reads first, through `GameSnapshot.LoadAsync`, then writes inside one `ITransactionRunner.ExecuteAsync`.
-- State reads (host, display, player, show winners) use the current game: the active game, else the most recent game of the last 24 hours. Every other write needs the active game.
+- Players are not tied to a game. Every non-removed player is in every game; a name is unique across non-removed players. Answers carry the game they were saved in: `stp_UpsertAnswer` takes the active game, and the grade procs take `@GameId`, so a replayed deck keeps each game's answers apart.
+- State reads (host, display, player, show winners) use the current game: the active game, else the most recent game of the last 24 hours. A valid player with no current game gets a valid state with a null `GameId`. Joining and removing a player work with no game; every other write needs the active game.
 - Host flow actions (next, previous, lock, recap, scoreboard, end) take the `FlowState` the client last saw (`HostState.Flow`) and throw "The game moved on, try again" (409) when the game is elsewhere. Moves then call `UpdateGameFlowAsync` with the phase and position they read; the proc throws 50020 when another move landed first, or when the move enters an unshown slide of a locked round. `LockRoundAsync` passes the position it read; `stp_LockRound` throws 50020 when the game moved.
 - Rule violations throw `InvalidOperationException` (409) or `ArgumentException` (400); `TriviaEndpoints.Fail` maps them.
 
