@@ -36,7 +36,8 @@ public sealed record DisplayState(
     IReadOnlyList<ScoreboardRow>? Winners,
     bool ShowWinners,
     WinnersBoard? WinnersBoard,
-    bool Ended);
+    bool Ended,
+    FinalResults? LastGame);
 
 public sealed record GradingRow(
     Guid PlayerId,

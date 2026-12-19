@@ -215,6 +215,71 @@ public class TriviaServiceTests
         Assert.Equal(GamePhase.Final, _repo.Games[0].Phase);
     }
 
+    // ---- Back to the welcome screen ----
+
+    [Fact]
+    public async Task DismissGame_WhileActive_IsRefused()
+    {
+        await PlayLockedRoundOneAsync();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.DismissGameAsync());
+        Assert.Null(_repo.Games[0].DismissedDate);
+    }
+
+    [Fact]
+    public async Task DismissGame_WithNoGame_IsRefused()
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.DismissGameAsync());
+    }
+
+    [Fact]
+    public async Task DismissedGame_IsNotCurrent_AndDisplayCarriesItsStandings()
+    {
+        var deckId = await _service.ImportDeckAsync(Deck);
+        await _service.StartGameAsync(deckId);
+        await EndGameAsync();
+        await _service.StartGameAsync(deckId);
+        var ann = await JoinAsync("Ann");
+        var bob = await JoinAsync("Bob");
+        await AdvanceToAsync(MultipleChoice);
+        await AnswerAsync(ann, MultipleChoice, "A");
+        await AnswerAsync(bob, MultipleChoice, "B");
+        await LockRoundAsync();
+        await EndGameAsync();
+
+        await _service.DismissGameAsync();
+
+        var display = await _service.GetDisplayStateAsync();
+        Assert.Null(display.GameId);
+        Assert.Null(display.Scoreboard);
+        Assert.Equal(2, display.LastGame!.GameId);
+        Assert.Equal(new[] { "Ann", "Bob" }, display.LastGame.Rows.Select(r => r.Name));
+        Assert.Equal("Ann", Assert.Single(display.LastGame.Winners).Name);
+        Assert.Null((await _service.GetHostStateAsync()).Display.GameId);
+        var player = await _service.GetPlayerStateAsync(ann.Id, ann.Token);
+        Assert.True(player.Valid);
+        Assert.Null(player.GameId);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.SetShowWinnersAsync(true));
+        Assert.Equal("Ann", Assert.Single((await _service.GetGameResultsAsync(2)).Winners).Name);
+        Assert.Equal(2, (await _service.GetWinnersBoardAsync()).Games.Count);
+    }
+
+    [Fact]
+    public async Task StartGame_AfterDismiss_IsCurrent_WithNoLastGame()
+    {
+        var deckId = await _service.ImportDeckAsync(Deck);
+        await _service.StartGameAsync(deckId);
+        await EndGameAsync();
+        await _service.DismissGameAsync();
+
+        var gameId = await _service.StartGameAsync(deckId);
+
+        var display = await _service.GetDisplayStateAsync();
+        Assert.Equal(gameId, display.GameId);
+        Assert.Equal(GamePhase.Lobby, display.Phase);
+        Assert.Null(display.LastGame);
+    }
+
     // ---- B5 and B8: answer validation ----
 
     [Fact]

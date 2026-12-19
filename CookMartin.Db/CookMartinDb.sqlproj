@@ -103,6 +103,7 @@
     <Build Include="Programmability\trivia\stp_CreateGame.sql" />
     <Build Include="Programmability\trivia\stp_CreatePlayer.sql" />
     <Build Include="Programmability\trivia\stp_CreateSlide.sql" />
+    <Build Include="Programmability\trivia\stp_DismissGame.sql" />
     <Build Include="Programmability\trivia\stp_EndGame.sql" />
     <Build Include="Programmability\trivia\stp_GetActiveGame.sql" />
     <Build Include="Programmability\trivia\stp_GetAnswers.sql" />

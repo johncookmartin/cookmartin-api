@@ -103,6 +103,13 @@ public class TriviaService : ITriviaService
         await _transactionRunner.ExecuteAsync(writeDb => _repository.EndGameAsync(writeDb, game.GameId));
     }
 
+    public async Task DismissGameAsync()
+    {
+        var game = await GetCurrentGameAsync() ?? throw new InvalidOperationException("No game to dismiss");
+        if (game.IsActive) throw new InvalidOperationException("End the game first");
+        await _transactionRunner.ExecuteAsync(writeDb => _repository.DismissGameAsync(writeDb, game.GameId));
+    }
+
     public async Task SetMediaCommandAsync(string command)
     {
         if (!MediaCommands.Contains(command)) throw new ArgumentException("Command must be play, pause or replay");
@@ -146,7 +153,7 @@ public class TriviaService : ITriviaService
     public async Task<DisplayState> GetDisplayStateAsync()
     {
         var game = await GetCurrentGameAsync();
-        if (game is null) return GameSnapshot.EmptyDisplay;
+        if (game is null) return GameSnapshot.EmptyDisplay with { LastGame = await GetLastGameResultsAsync() };
         var snapshot = await GameSnapshot.LoadAsync(_repository, game);
         return snapshot.Display(game.ShowWinners ? await GetWinnersBoardAsync() : null);
     }
@@ -251,10 +258,21 @@ public class TriviaService : ITriviaService
 
     // ---- Helpers ----
 
-    /// <summary>The active game, else the most recent game started in the last 24 hours.</summary>
-    private async Task<GameDto?> GetCurrentGameAsync() =>
-        await _repository.GetActiveGameAsync()
-        ?? (await _repository.GetRecentGamesAsync(DateTime.UtcNow - RecentWindow)).FirstOrDefault();
+    /// <summary>The active game, else the most recent game started in the last 24 hours unless the host dismissed it.</summary>
+    private async Task<GameDto?> GetCurrentGameAsync()
+    {
+        var active = await _repository.GetActiveGameAsync();
+        if (active is not null) return active;
+        var latest = (await _repository.GetRecentGamesAsync(DateTime.UtcNow - RecentWindow)).FirstOrDefault();
+        return latest?.DismissedDate is null ? latest : null;
+    }
+
+    /// <summary>Final results of the most recent ended game of the last 24 hours, or null.</summary>
+    private async Task<FinalResults?> GetLastGameResultsAsync()
+    {
+        var last = (await _repository.GetRecentGamesAsync(DateTime.UtcNow - RecentWindow)).FirstOrDefault(g => !g.IsActive);
+        return last is null ? null : await GetGameResultsAsync(last.GameId);
+    }
 
     private async Task<GameDto> GetActiveGameOrThrowAsync() =>
         await _repository.GetActiveGameAsync() ?? throw new InvalidOperationException("No active game");

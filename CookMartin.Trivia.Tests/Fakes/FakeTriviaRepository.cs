@@ -63,6 +63,15 @@ internal sealed class FakeTriviaRepository : ITriviaRepository
         return Task.CompletedTask;
     }
 
+    public Task DismissGameAsync(IWriteDb writeDb, int gameId)
+    {
+        var game = Game(gameId);
+        if (game.IsActive) throw new InvalidOperationException("End the game first");
+        _clock = _clock.AddMinutes(1);
+        game.DismissedDate = _clock;
+        return Task.CompletedTask;
+    }
+
     public int FlowWrites { get; private set; }
 
     /// <summary>Runs before each flow write's check, to simulate another host moving the game first.</summary>
@@ -223,6 +232,7 @@ internal sealed class FakeTriviaRepository : ITriviaRepository
         GameId = g.GameId, DeckId = g.DeckId, Phase = g.Phase, CurrentPosition = g.CurrentPosition, RecapPosition = g.RecapPosition,
         ShowWinners = g.ShowWinners, IsActive = g.IsActive, MediaCommand = g.MediaCommand, MediaCommandSeq = g.MediaCommandSeq,
         MediaStatus = g.MediaStatus, MediaStatusPosition = g.MediaStatusPosition, StartedDate = g.StartedDate, EndedDate = g.EndedDate,
+        DismissedDate = g.DismissedDate,
     };
 
     private static AnswerDto Copy(AnswerDto a) => new()

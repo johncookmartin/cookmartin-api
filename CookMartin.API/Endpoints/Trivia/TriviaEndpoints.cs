@@ -103,6 +103,9 @@ public static class TriviaEndpoints
         hostGroup.MapPost("end", (HostFlowRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
             Mutate(() => trivia.EndGameAsync(Expected(request)), hub, GameChanged, logger)).WithName("TriviaEnd");
 
+        hostGroup.MapPost("dismiss", (ITriviaService trivia, IHubContext<TriviaHub> hub) =>
+            Mutate(() => trivia.DismissGameAsync(), hub, GameChanged, logger)).WithName("TriviaDismiss");
+
         hostGroup.MapPost("winners", (ShowWinnersRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
             Mutate(() => trivia.SetShowWinnersAsync(request.Show), hub, GameChanged, logger))
             .WithName("TriviaShowWinners");

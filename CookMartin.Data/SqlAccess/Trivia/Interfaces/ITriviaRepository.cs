@@ -14,6 +14,8 @@ public interface ITriviaRepository
     Task<GameDto?> GetGameAsync(int gameId);
     Task<IEnumerable<GameDto>> GetRecentGamesAsync(DateTime sinceUtc);
     Task EndGameAsync(IWriteDb writeDb, int gameId);
+    /// <summary>Marks an ended game dismissed; SQL error 50022 while it is active.</summary>
+    Task DismissGameAsync(IWriteDb writeDb, int gameId);
     /// <summary>Moves the game only if it is still at the expected phase and position; otherwise SQL error 50020.</summary>
     Task UpdateGameFlowAsync(IWriteDb writeDb, int gameId, string expectedPhase, int expectedPosition,
         string phase, int currentPosition, int? recapPosition);

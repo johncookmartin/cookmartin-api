@@ -16,6 +16,7 @@ public interface ITriviaService
     Task ShowScoreboardAsync(FlowState expected);
     Task SetShowWinnersAsync(bool show);
     Task EndGameAsync(FlowState expected);
+    Task DismissGameAsync();
     Task SetMediaCommandAsync(string command);
     Task OverrideGradeAsync(Guid playerId, int slideId, decimal points);
     Task RemovePlayerAsync(Guid playerId);

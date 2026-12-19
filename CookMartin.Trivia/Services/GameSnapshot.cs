@@ -14,7 +14,7 @@ internal sealed class GameSnapshot
     public const string RoundTitleKind = "roundTitle";
 
     public static readonly DisplayState EmptyDisplay =
-        new(null, GamePhase.Lobby, null, [], new MediaState(0, null, null), null, null, null, false, null, false);
+        new(null, GamePhase.Lobby, null, [], new MediaState(0, null, null), null, null, null, false, null, false, null);
 
     public GameDto Game { get; }
     public IReadOnlyList<SlideDto> Slides { get; }
@@ -100,7 +100,8 @@ internal sealed class GameSnapshot
             board is null ? null : Game.Phase == GamePhase.Final ? Scoreboard.GameWinners(board) : Scoreboard.RoundWinners(board),
             Game.ShowWinners,
             winnersBoard,
-            !Game.IsActive);
+            !Game.IsActive,
+            null);
     }
 
     public HostState Host(WinnersBoard? winnersBoard)

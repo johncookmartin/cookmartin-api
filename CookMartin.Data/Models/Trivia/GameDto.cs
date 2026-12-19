@@ -15,4 +15,5 @@ public class GameDto
     public int? MediaStatusPosition { get; set; }
     public DateTime StartedDate { get; set; }
     public DateTime? EndedDate { get; set; }
+    public DateTime? DismissedDate { get; set; }
 }

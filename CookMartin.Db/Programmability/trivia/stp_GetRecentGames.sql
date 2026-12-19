@@ -5,7 +5,7 @@ BEGIN
     SET NOCOUNT ON;
 
     SELECT [GameId], [DeckId], [Phase], [CurrentPosition], [RecapPosition], [ShowWinners], [IsActive],
-           [MediaCommand], [MediaCommandSeq], [MediaStatus], [MediaStatusPosition], [StartedDate], [EndedDate]
+           [MediaCommand], [MediaCommandSeq], [MediaStatus], [MediaStatusPosition], [StartedDate], [EndedDate], [DismissedDate]
     FROM [trivia].[Games]
     WHERE [StartedDate] >= @SinceUtc
     ORDER BY [StartedDate] DESC;
