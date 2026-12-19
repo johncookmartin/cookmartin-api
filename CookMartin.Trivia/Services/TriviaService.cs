@@ -116,19 +116,20 @@ public class TriviaService : ITriviaService
         var slide = snapshot.SlideById(slideId);
         if (slide is null || !snapshot.Locked.Contains(slide.RoundNumber))
             throw new InvalidOperationException("Only answers in a locked round of the current game can be overridden");
-        await _transactionRunner.ExecuteAsync(writeDb => _repository.SetOverrideGradeAsync(writeDb, playerId, slideId, points));
+        await _transactionRunner.ExecuteAsync(writeDb => _repository.SetOverrideGradeAsync(writeDb, playerId, snapshot.Game.GameId, slideId, points));
     }
 
     public async Task RemovePlayerAsync(Guid playerId)
     {
-        var snapshot = await LoadActiveAsync();
-        var lockedNumberQuestions = snapshot.ShownQuestions
+        var game = await _repository.GetActiveGameAsync();
+        var snapshot = game is null ? null : await GameSnapshot.LoadAsync(_repository, game);
+        var lockedNumberQuestions = snapshot?.ShownQuestions
             .Where(s => snapshot.Locked.Contains(s.RoundNumber) && GameSnapshot.TypeOf(s) == QuestionType.Number)
-            .ToList();
+            .ToList() ?? [];
         await _transactionRunner.ExecuteAsync(async writeDb =>
         {
             await _repository.RemovePlayerAsync(writeDb, playerId);
-            await AutoGradeAsync(writeDb, snapshot.Game.GameId, lockedNumberQuestions);
+            if (snapshot is not null) await AutoGradeAsync(writeDb, snapshot.Game.GameId, lockedNumberQuestions);
         });
     }
 
@@ -165,8 +166,7 @@ public class TriviaService : ITriviaService
         if (trimmed.Length is 0 or > MaxNameLength) throw new ArgumentException($"Name must be 1 to {MaxNameLength} characters");
         if (avatar is null || !AvatarIds.All.Contains(avatar)) throw new ArgumentException("Unknown avatar");
 
-        var game = await GetActiveGameOrThrowAsync();
-        var existing = await _repository.GetPlayerByNameAsync(game.GameId, trimmed);
+        var existing = await _repository.GetPlayerByNameAsync(trimmed);
         var deviceToken = Guid.NewGuid();
 
         if (existing is not null)
@@ -179,7 +179,7 @@ public class TriviaService : ITriviaService
 
         var playerId = Guid.NewGuid();
         await _transactionRunner.ExecuteAsync(writeDb =>
-            _repository.CreatePlayerAsync(writeDb, playerId, game.GameId, trimmed, avatar, deviceToken));
+            _repository.CreatePlayerAsync(writeDb, playerId, trimmed, avatar, deviceToken));
         return new JoinResult("Joined", playerId, deviceToken);
     }
 
@@ -202,12 +202,10 @@ public class TriviaService : ITriviaService
     public async Task<PlayerState> GetPlayerStateAsync(Guid playerId, Guid deviceToken)
     {
         var game = await GetCurrentGameAsync();
-        if (game is null) return Invalid(null, GamePhase.Lobby, "NoGame");
-
         var player = await _repository.GetPlayerAsync(playerId);
-        if (player is null || player.GameId != game.GameId) return Invalid(game.GameId, game.Phase, "NoGame");
-        if (player.IsRemoved) return Invalid(game.GameId, game.Phase, "PlayerRemoved");
-        if (player.DeviceToken != deviceToken) return Invalid(game.GameId, game.Phase, "DeviceReplaced");
+        if (player is null || player.IsRemoved) return Invalid(game?.GameId, game?.Phase ?? GamePhase.Lobby, "PlayerRemoved");
+        if (player.DeviceToken != deviceToken) return Invalid(game?.GameId, game?.Phase ?? GamePhase.Lobby, "DeviceReplaced");
+        if (game is null) return new PlayerState(null, GamePhase.Lobby, true, null, null, [], [], false, null, null);
 
         var snapshot = await GameSnapshot.LoadAsync(_repository, game);
         return snapshot.Player(playerId);
@@ -274,7 +272,7 @@ public class TriviaService : ITriviaService
             var grades = Grader.GradeQuestion(GameSnapshot.ToQuestionKey(slide),
                 answers.Where(a => a.SlideId == slide.SlideId).ToDictionary(a => a.PlayerId, a => a.Value));
             foreach (var (playerId, grade) in grades)
-                await _repository.SetAutoGradeAsync(writeDb, playerId, slide.SlideId, grade.Points, grade.IsMatched);
+                await _repository.SetAutoGradeAsync(writeDb, playerId, gameId, slide.SlideId, grade.Points, grade.IsMatched);
         }
     }
 

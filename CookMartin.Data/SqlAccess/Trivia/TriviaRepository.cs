@@ -142,11 +142,10 @@ public class TriviaRepository : ITriviaRepository
         await writeDb.ExecuteAsync("trivia.stp_SetMediaStatus", parameters);
     }
 
-    public async Task CreatePlayerAsync(IWriteDb writeDb, Guid playerId, int gameId, string name, string avatar, Guid deviceToken)
+    public async Task CreatePlayerAsync(IWriteDb writeDb, Guid playerId, string name, string avatar, Guid deviceToken)
     {
         var parameters = new DynamicParameters();
         parameters.Add("@PlayerId",    playerId);
-        parameters.Add("@GameId",      gameId);
         parameters.Add("@Name",        name);
         parameters.Add("@Avatar",      avatar);
         parameters.Add("@DeviceToken", deviceToken);
@@ -162,21 +161,17 @@ public class TriviaRepository : ITriviaRepository
         return await _readDb.QuerySingleOrDefaultAsync<PlayerDto, DynamicParameters>("trivia.stp_GetPlayer", parameters);
     }
 
-    public async Task<PlayerDto?> GetPlayerByNameAsync(int gameId, string name)
+    public async Task<PlayerDto?> GetPlayerByNameAsync(string name)
     {
         var parameters = new DynamicParameters();
-        parameters.Add("@GameId", gameId);
-        parameters.Add("@Name",   name);
+        parameters.Add("@Name", name);
 
         return await _readDb.QuerySingleOrDefaultAsync<PlayerDto, DynamicParameters>("trivia.stp_GetPlayerByName", parameters);
     }
 
-    public async Task<IEnumerable<PlayerDto>> GetPlayersAsync(int gameId)
+    public async Task<IEnumerable<PlayerDto>> GetPlayersAsync()
     {
-        var parameters = new DynamicParameters();
-        parameters.Add("@GameId", gameId);
-
-        return await _readDb.QueryAsync<PlayerDto, DynamicParameters>("trivia.stp_GetPlayers", parameters);
+        return await _readDb.QueryAsync<PlayerDto, dynamic>("trivia.stp_GetPlayers", new { });
     }
 
     public async Task RemovePlayerAsync(IWriteDb writeDb, Guid playerId)
@@ -224,10 +219,11 @@ public class TriviaRepository : ITriviaRepository
         return await writeDb.QueryAsync<AnswerDto, DynamicParameters>("trivia.stp_GetAnswers", parameters);
     }
 
-    public async Task SetAutoGradeAsync(IWriteDb writeDb, Guid playerId, int slideId, decimal autoPoints, bool isMatched)
+    public async Task SetAutoGradeAsync(IWriteDb writeDb, Guid playerId, int gameId, int slideId, decimal autoPoints, bool isMatched)
     {
         var parameters = new DynamicParameters();
         parameters.Add("@PlayerId",   playerId);
+        parameters.Add("@GameId",     gameId);
         parameters.Add("@SlideId",    slideId);
         parameters.Add("@AutoPoints", autoPoints);
         parameters.Add("@IsMatched",  isMatched);
@@ -235,10 +231,11 @@ public class TriviaRepository : ITriviaRepository
         await writeDb.ExecuteAsync("trivia.stp_SetAutoGrade", parameters);
     }
 
-    public async Task SetOverrideGradeAsync(IWriteDb writeDb, Guid playerId, int slideId, decimal? overridePoints)
+    public async Task SetOverrideGradeAsync(IWriteDb writeDb, Guid playerId, int gameId, int slideId, decimal? overridePoints)
     {
         var parameters = new DynamicParameters();
         parameters.Add("@PlayerId",       playerId);
+        parameters.Add("@GameId",         gameId);
         parameters.Add("@SlideId",        slideId);
         parameters.Add("@OverridePoints", overridePoints);
 

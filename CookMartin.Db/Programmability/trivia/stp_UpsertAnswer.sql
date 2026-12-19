@@ -12,12 +12,14 @@ BEGIN
 
     DECLARE @GameId INT, @Token UNIQUEIDENTIFIER, @Removed BIT, @Round INT;
 
-    SELECT @GameId = [GameId], @Token = [DeviceToken], @Removed = [IsRemoved]
+    SELECT @Token = [DeviceToken], @Removed = [IsRemoved]
     FROM [trivia].[Players] WITH (UPDLOCK)
     WHERE [PlayerId] = @PlayerId;
 
-    IF @GameId IS NULL OR @Removed = 1 THROW 50011, 'PlayerRemoved', 1;
+    IF @Token IS NULL OR @Removed = 1 THROW 50011, 'PlayerRemoved', 1;
     IF @Token <> @DeviceToken THROW 50012, 'DeviceReplaced', 1;
+
+    SELECT @GameId = [GameId] FROM [trivia].[Games] WHERE [IsActive] = 1;
 
     SELECT @Round = s.[RoundNumber]
     FROM [trivia].[Slides] s
@@ -31,8 +33,8 @@ BEGIN
         THROW 50001, 'RoundLocked', 1;
 
     MERGE [trivia].[Answers] WITH (HOLDLOCK) AS t
-    USING (SELECT @PlayerId AS PlayerId, @SlideId AS SlideId) AS s
-        ON t.[PlayerId] = s.PlayerId AND t.[SlideId] = s.SlideId
+    USING (SELECT @PlayerId AS PlayerId, @GameId AS GameId, @SlideId AS SlideId) AS s
+        ON t.[PlayerId] = s.PlayerId AND t.[GameId] = s.GameId AND t.[SlideId] = s.SlideId
     WHEN MATCHED THEN
         UPDATE SET [Value] = @Value, [UpdatedDate] = GETUTCDATE()
     WHEN NOT MATCHED THEN

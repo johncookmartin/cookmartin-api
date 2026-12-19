@@ -45,7 +45,7 @@ internal sealed class GameSnapshot
         var slides = repo.GetSlidesByDeckAsync(game.DeckId);
         var shown = repo.GetShownSlidesAsync(game.GameId);
         var locks = repo.GetRoundLocksAsync(game.GameId);
-        var players = repo.GetPlayersAsync(game.GameId);
+        var players = repo.GetPlayersAsync();
         var answers = repo.GetAnswersAsync(game.GameId);
         await Task.WhenAll(slides, shown, locks, players, answers);
         return new(game, slides.Result, shown.Result, locks.Result, players.Result, answers.Result);

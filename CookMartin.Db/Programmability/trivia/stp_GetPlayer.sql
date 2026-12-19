@@ -4,7 +4,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT [PlayerId], [GameId], [Name], [Avatar], [DeviceToken], [IsRemoved], [JoinedDate]
+    SELECT [PlayerId], [Name], [Avatar], [DeviceToken], [IsRemoved], [JoinedDate]
     FROM [trivia].[Players]
     WHERE [PlayerId] = @PlayerId;
 END

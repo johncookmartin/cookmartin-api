@@ -112,19 +112,21 @@ internal sealed class FakeTriviaRepository : ITriviaRepository
         return Task.CompletedTask;
     }
 
-    public Task CreatePlayerAsync(IWriteDb writeDb, Guid playerId, int gameId, string name, string avatar, Guid deviceToken)
+    public Task CreatePlayerAsync(IWriteDb writeDb, Guid playerId, string name, string avatar, Guid deviceToken)
     {
-        Players.Add(new PlayerDto { PlayerId = playerId, GameId = gameId, Name = name, Avatar = avatar, DeviceToken = deviceToken });
+        if (Players.Any(p => !p.IsRemoved && string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Duplicate name");
+        Players.Add(new PlayerDto { PlayerId = playerId, Name = name, Avatar = avatar, DeviceToken = deviceToken });
         return Task.CompletedTask;
     }
 
     public Task<PlayerDto?> GetPlayerAsync(Guid playerId) => Task.FromResult(Players.FirstOrDefault(p => p.PlayerId == playerId));
 
-    public Task<PlayerDto?> GetPlayerByNameAsync(int gameId, string name) =>
-        Task.FromResult(Players.FirstOrDefault(p => p.GameId == gameId && !p.IsRemoved && p.Name == name));
+    public Task<PlayerDto?> GetPlayerByNameAsync(string name) =>
+        Task.FromResult(Players.FirstOrDefault(p => !p.IsRemoved && string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)));
 
-    public Task<IEnumerable<PlayerDto>> GetPlayersAsync(int gameId) =>
-        Task.FromResult<IEnumerable<PlayerDto>>(Players.Where(p => p.GameId == gameId && !p.IsRemoved).ToList());
+    public Task<IEnumerable<PlayerDto>> GetPlayersAsync() =>
+        Task.FromResult<IEnumerable<PlayerDto>>(Players.Where(p => !p.IsRemoved).ToList());
 
     public Task RemovePlayerAsync(IWriteDb writeDb, Guid playerId)
     {
@@ -143,10 +145,12 @@ internal sealed class FakeTriviaRepository : ITriviaRepository
     public Task UpsertAnswerAsync(IWriteDb writeDb, Guid playerId, Guid deviceToken, int slideId, string value)
     {
         var player = Players.First(p => p.PlayerId == playerId);
+        if (player.IsRemoved) throw new InvalidOperationException("PlayerRemoved");
         if (player.DeviceToken != deviceToken) throw new InvalidOperationException("DeviceReplaced");
-        var existing = Answers.FirstOrDefault(a => a.Answer.PlayerId == playerId && a.Answer.SlideId == slideId);
+        var gameId = Games.Single(g => g.IsActive).GameId;
+        var existing = Answers.FirstOrDefault(a => a.GameId == gameId && a.Answer.PlayerId == playerId && a.Answer.SlideId == slideId);
         if (existing.Answer is not null) existing.Answer.Value = value;
-        else Answers.Add((player.GameId, new AnswerDto { PlayerId = playerId, SlideId = slideId, Value = value }));
+        else Answers.Add((gameId, new AnswerDto { PlayerId = playerId, SlideId = slideId, Value = value }));
         return Task.CompletedTask;
     }
 
@@ -154,9 +158,9 @@ internal sealed class FakeTriviaRepository : ITriviaRepository
 
     public Task<IEnumerable<AnswerDto>> GetAnswersAsync(IWriteDb writeDb, int gameId) => Task.FromResult(ActiveAnswers(gameId));
 
-    public Task SetAutoGradeAsync(IWriteDb writeDb, Guid playerId, int slideId, decimal autoPoints, bool isMatched)
+    public Task SetAutoGradeAsync(IWriteDb writeDb, Guid playerId, int gameId, int slideId, decimal autoPoints, bool isMatched)
     {
-        var answer = Answers.FirstOrDefault(a => a.Answer.PlayerId == playerId && a.Answer.SlideId == slideId).Answer;
+        var answer = Find(playerId, gameId, slideId);
         if (answer is not null)
         {
             answer.AutoPoints = autoPoints;
@@ -165,9 +169,9 @@ internal sealed class FakeTriviaRepository : ITriviaRepository
         return Task.CompletedTask;
     }
 
-    public Task SetOverrideGradeAsync(IWriteDb writeDb, Guid playerId, int slideId, decimal? overridePoints)
+    public Task SetOverrideGradeAsync(IWriteDb writeDb, Guid playerId, int gameId, int slideId, decimal? overridePoints)
     {
-        var answer = Answers.FirstOrDefault(a => a.Answer.PlayerId == playerId && a.Answer.SlideId == slideId).Answer;
+        var answer = Find(playerId, gameId, slideId);
         if (answer is not null) answer.OverridePoints = overridePoints;
         return Task.CompletedTask;
     }
@@ -194,6 +198,9 @@ internal sealed class FakeTriviaRepository : ITriviaRepository
             .Select(l => new RoundLockDto { RoundNumber = l.RoundNumber }).ToList());
 
     private GameDto Game(int gameId) => Games.First(g => g.GameId == gameId);
+
+    private AnswerDto? Find(Guid playerId, int gameId, int slideId) =>
+        Answers.FirstOrDefault(a => a.GameId == gameId && a.Answer.PlayerId == playerId && a.Answer.SlideId == slideId).Answer;
 
     private IEnumerable<AnswerDto> ActiveAnswers(int gameId) => Answers
         .Where(a => a.GameId == gameId && Players.Any(p => p.PlayerId == a.Answer.PlayerId && !p.IsRemoved))

@@ -364,6 +364,70 @@ public class TriviaServiceTests
         Assert.True(annAnswer.IsMatched);
     }
 
+    // ---- Persistent players ----
+
+    [Fact]
+    public async Task Join_WithNoGame_IsValidAndWaiting()
+    {
+        var ann = await JoinAsync("Ann");
+
+        var state = await _service.GetPlayerStateAsync(ann.Id, ann.Token);
+
+        Assert.True(state.Valid);
+        Assert.Null(state.GameId);
+        Assert.Equal(GamePhase.Lobby, state.Phase);
+    }
+
+    [Fact]
+    public async Task Join_ExistingNameInAnyGame_OffersRejoin()
+    {
+        await JoinAsync("Ann");
+        await StartGameAsync();
+
+        var result = await _service.JoinAsync("ann", "popcorn", false);
+
+        Assert.Equal("NameExists", result.Outcome);
+    }
+
+    [Fact]
+    public async Task PlayerFromEarlierGame_IsInNextGame_WithoutRejoining()
+    {
+        var ann = await JoinAsync("Ann");
+        var deckId = await _service.ImportDeckAsync(Deck);
+        await _service.StartGameAsync(deckId);
+        await AdvanceToAsync(MultipleChoice);
+        await AnswerAsync(ann, MultipleChoice, "A");
+        await EndGameAsync();
+
+        await _service.StartGameAsync(deckId);
+        Assert.Equal(GamePhase.Lobby, (await _service.GetPlayerStateAsync(ann.Id, ann.Token)).Phase);
+        await AdvanceToAsync(MultipleChoice);
+        await AnswerAsync(ann, MultipleChoice, "B");
+
+        var state = await _service.GetPlayerStateAsync(ann.Id, ann.Token);
+        Assert.True(state.Valid);
+        Assert.Equal(2, state.GameId);
+        Assert.Equal("B", Assert.Single(state.MyAnswers).Value);
+        Assert.Equal("A", _repo.Answers.Single(a => a.GameId == 1).Answer.Value);
+        Assert.Equal("Ann", Assert.Single((await _service.GetDisplayStateAsync()).Players).Name);
+    }
+
+    [Fact]
+    public async Task RemovedPlayer_IsGoneFromLaterGames()
+    {
+        var ann = await JoinAsync("Ann");
+        await JoinAsync("Bob");
+        await StartGameAsync();
+        await EndGameAsync();
+
+        await _service.RemovePlayerAsync(ann.Id);
+        await StartGameAsync();
+
+        Assert.Equal("Bob", Assert.Single((await _service.GetDisplayStateAsync()).Players).Name);
+        Assert.Equal("PlayerRemoved", (await _service.GetPlayerStateAsync(ann.Id, ann.Token)).InvalidReason);
+        Assert.Equal("Joined", (await _service.JoinAsync("Ann", "popcorn", false)).Outcome);
+    }
+
     // ---- B11: scoring views ----
 
     [Fact]

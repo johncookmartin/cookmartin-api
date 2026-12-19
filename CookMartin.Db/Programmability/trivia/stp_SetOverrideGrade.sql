@@ -1,5 +1,6 @@
 CREATE PROCEDURE [trivia].[stp_SetOverrideGrade]
     @PlayerId       UNIQUEIDENTIFIER,
+    @GameId         INT,
     @SlideId        INT,
     @OverridePoints DECIMAL(6,2) = NULL
 AS
@@ -12,5 +13,5 @@ BEGIN
 
     UPDATE [trivia].[Answers]
     SET [OverridePoints] = @OverridePoints
-    WHERE [PlayerId] = @PlayerId AND [SlideId] = @SlideId;
+    WHERE [PlayerId] = @PlayerId AND [GameId] = @GameId AND [SlideId] = @SlideId;
 END
