@@ -24,30 +24,17 @@ public class GraderTests
         Assert.True(AnswerMatcher.IsFreeTextMatch("lotr", "The Fellowship of the Ring", ["LOTR"]));
 
     [Fact]
-    public void FreeText_OneCharTypo_Matches()
+    public void FreeText_AnyTypo_DoesNotMatch()
     {
-        Assert.True(AnswerMatcher.IsFreeTextMatch("Fellowship of the Rin", "The Fellowship of the Ring", []));
-        Assert.True(AnswerMatcher.IsFreeTextMatch("Fellowship of the Rong", "The Fellowship of the Ring", []));
-    }
-
-    [Fact]
-    public void FreeText_OneExtraChar_Matches()
-    {
-        Assert.True(AnswerMatcher.IsFreeTextMatch("Jawss", "Jaws", []));
-        Assert.True(AnswerMatcher.IsFreeTextMatch("Jaaws", "Jaws", []));
-        Assert.False(AnswerMatcher.IsFreeTextMatch("Jaaaws", "Jaws", []));
-    }
-
-    [Fact]
-    public void FreeText_TwoCharTypo_DoesNotMatch() =>
-        Assert.False(AnswerMatcher.IsFreeTextMatch("Fellowship of the Rxxg", "The Fellowship of the Ring", []));
-
-    [Fact]
-    public void FreeText_ShortAnswers_RequireExactMatch()
-    {
+        Assert.False(AnswerMatcher.IsFreeTextMatch("Fellowship of the Rin", "The Fellowship of the Ring", []));
+        Assert.False(AnswerMatcher.IsFreeTextMatch("Jawss", "Jaws", []));
+        Assert.False(AnswerMatcher.IsFreeTextMatch("1920s", "1910s", []));
         Assert.False(AnswerMatcher.IsFreeTextMatch("Us", "Up", []));
-        Assert.True(AnswerMatcher.IsFreeTextMatch("up", "Up", []));
     }
+
+    [Fact]
+    public void FreeText_MatchesIgnoringCasePunctuationAndArticle() =>
+        Assert.True(AnswerMatcher.IsFreeTextMatch("fellowship of the ring!", "The Fellowship of the Ring", []));
 
     [Fact]
     public void MultipleChoice_CaseInsensitiveExact()

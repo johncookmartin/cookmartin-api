@@ -18,22 +18,10 @@ public static class AnswerMatcher
         return text;
     }
 
-    /// <summary>True when the answer equals the correct or an accepted answer, allowing one typo on candidates of 4+ characters.</summary>
+    /// <summary>True when the normalized answer equals the normalized correct or an accepted answer.</summary>
     public static bool IsFreeTextMatch(string answer, string correct, IEnumerable<string> accepted)
     {
         var normalized = Normalize(answer);
-        return accepted.Prepend(correct).Select(Normalize).Any(candidate =>
-            normalized == candidate || (candidate.Length >= 4 && WithinOneEdit(normalized, candidate)));
-    }
-
-    private static bool WithinOneEdit(string a, string b)
-    {
-        if (Math.Abs(a.Length - b.Length) > 1) return false;
-        var (shorter, longer) = a.Length <= b.Length ? (a, b) : (b, a);
-        var i = 0;
-        while (i < shorter.Length && shorter[i] == longer[i]) i++;
-        if (i == shorter.Length) return true;
-        var skip = shorter.Length == longer.Length ? 1 : 0;
-        return string.CompareOrdinal(shorter, i + skip, longer, i + 1, shorter.Length) == 0;
+        return accepted.Prepend(correct).Any(candidate => Normalize(candidate) == normalized);
     }
 }
