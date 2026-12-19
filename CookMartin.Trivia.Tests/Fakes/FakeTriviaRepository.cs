@@ -136,6 +136,15 @@ internal sealed class FakeTriviaRepository : ITriviaRepository
         return Task.CompletedTask;
     }
 
+    public Task UpdatePlayerAsync(IWriteDb writeDb, Guid playerId, Guid deviceToken, string name, string avatar)
+    {
+        var player = Players.FirstOrDefault(p => p.PlayerId == playerId && p.DeviceToken == deviceToken && !p.IsRemoved)
+            ?? throw new InvalidOperationException("PlayerNotFound");
+        player.Name = name;
+        player.Avatar = avatar;
+        return Task.CompletedTask;
+    }
+
     public Task RotateDeviceTokenAsync(IWriteDb writeDb, Guid playerId, Guid deviceToken, string avatar)
     {
         var player = Players.First(p => p.PlayerId == playerId);

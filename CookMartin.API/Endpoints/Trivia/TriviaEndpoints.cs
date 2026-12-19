@@ -44,6 +44,10 @@ public static class TriviaEndpoints
             }, logger))
             .WithName("JoinTrivia");
 
+        group.MapPut("players/{playerId:guid}", (Guid playerId, [FromHeader(Name = "X-Device-Token")] Guid deviceToken, UpdatePlayerRequest request, ITriviaService trivia, IHubContext<TriviaHub> hub) =>
+            Mutate(() => trivia.UpdatePlayerAsync(playerId, deviceToken, request.Name, request.Avatar), hub, GameChanged, logger))
+            .WithName("UpdateTriviaPlayer");
+
         group.MapGet("players/{playerId:guid}/state", (Guid playerId, [FromHeader(Name = "X-Device-Token")] Guid deviceToken, ITriviaService trivia) =>
             Read(() => trivia.GetPlayerStateAsync(playerId, deviceToken), logger))
             .WithName("GetTriviaPlayerState");

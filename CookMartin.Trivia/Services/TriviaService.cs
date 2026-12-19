@@ -160,11 +160,26 @@ public class TriviaService : ITriviaService
 
     // ---- Player ----
 
-    public async Task<JoinResult> JoinAsync(string name, string avatar, bool confirmRejoin)
+    private static string ValidateProfile(string name, string avatar)
     {
         var trimmed = name?.Trim() ?? "";
         if (trimmed.Length is 0 or > MaxNameLength) throw new ArgumentException($"Name must be 1 to {MaxNameLength} characters");
         if (avatar is null || !AvatarIds.All.Contains(avatar)) throw new ArgumentException("Unknown avatar");
+        return trimmed;
+    }
+
+    public async Task UpdatePlayerAsync(Guid playerId, Guid deviceToken, string name, string avatar)
+    {
+        var trimmed = ValidateProfile(name, avatar);
+        var taken = await _repository.GetPlayerByNameAsync(trimmed);
+        if (taken is not null && taken.PlayerId != playerId) throw new InvalidOperationException("That name is taken");
+        await _transactionRunner.ExecuteAsync(writeDb =>
+            _repository.UpdatePlayerAsync(writeDb, playerId, deviceToken, trimmed, avatar));
+    }
+
+    public async Task<JoinResult> JoinAsync(string name, string avatar, bool confirmRejoin)
+    {
+        var trimmed = ValidateProfile(name, avatar);
 
         var existing = await _repository.GetPlayerByNameAsync(trimmed);
         var deviceToken = Guid.NewGuid();

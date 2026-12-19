@@ -74,6 +74,77 @@ public class TriviaServiceTests
         return (ann, bob);
     }
 
+    // ---- Player profile ----
+
+    [Fact]
+    public async Task UpdatePlayer_ChangesNameAndAvatar()
+    {
+        var ann = await JoinAsync("Ann");
+
+        await _service.UpdatePlayerAsync(ann.Id, ann.Token, "  Anna ", "star");
+
+        var player = Assert.Single(_repo.Players);
+        Assert.Equal("Anna", player.Name);
+        Assert.Equal("star", player.Avatar);
+    }
+
+    [Fact]
+    public async Task UpdatePlayer_NameTakenByAnotherPlayer_IsRejectedInAnyCase()
+    {
+        var ann = await JoinAsync("Ann");
+        await JoinAsync("Bob");
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => _service.UpdatePlayerAsync(ann.Id, ann.Token, "bOb", "popcorn"));
+
+        Assert.Equal("That name is taken", ex.Message);
+        Assert.Equal("Ann", _repo.Players[0].Name);
+    }
+
+    [Fact]
+    public async Task UpdatePlayer_OwnNameInDifferentCase_IsAllowed()
+    {
+        var ann = await JoinAsync("Ann");
+
+        await _service.UpdatePlayerAsync(ann.Id, ann.Token, "ANN", "popcorn");
+
+        Assert.Equal("ANN", _repo.Players[0].Name);
+    }
+
+    [Fact]
+    public async Task UpdatePlayer_NameOfRemovedPlayer_IsAllowed()
+    {
+        var ann = await JoinAsync("Ann");
+        var bob = await JoinAsync("Bob");
+        _repo.Players.First(p => p.PlayerId == bob.Id).IsRemoved = true;
+
+        await _service.UpdatePlayerAsync(ann.Id, ann.Token, "Bob", "popcorn");
+
+        Assert.Equal("Bob", _repo.Players[0].Name);
+    }
+
+    [Fact]
+    public async Task UpdatePlayer_WrongDeviceToken_ChangesNothing()
+    {
+        var ann = await JoinAsync("Ann");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.UpdatePlayerAsync(ann.Id, Guid.NewGuid(), "Anna", "star"));
+
+        Assert.Equal("Ann", _repo.Players[0].Name);
+    }
+
+    [Theory]
+    [InlineData("", "popcorn")]
+    [InlineData("   ", "popcorn")]
+    [InlineData("Anna", "nope")]
+    public async Task UpdatePlayer_InvalidProfile_IsRejected(string name, string avatar)
+    {
+        var ann = await JoinAsync("Ann");
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.UpdatePlayerAsync(ann.Id, ann.Token, name, avatar));
+
+        Assert.Equal("Ann", _repo.Players[0].Name);
+    }
+
     // ---- B1: ending a game ----
 
     [Fact]

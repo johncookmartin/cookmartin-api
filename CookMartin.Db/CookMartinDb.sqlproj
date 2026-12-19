@@ -117,6 +117,7 @@
     <Build Include="Programmability\trivia\stp_GetSlidesByDeck.sql" />
     <Build Include="Programmability\trivia\stp_LockRound.sql" />
     <Build Include="Programmability\trivia\stp_RemovePlayer.sql" />
+    <Build Include="Programmability\trivia\stp_UpdatePlayer.sql" />
     <Build Include="Programmability\trivia\stp_RotateDeviceToken.sql" />
     <Build Include="Programmability\trivia\stp_SetAutoGrade.sql" />
     <Build Include="Programmability\trivia\stp_SetMediaCommand.sql" />

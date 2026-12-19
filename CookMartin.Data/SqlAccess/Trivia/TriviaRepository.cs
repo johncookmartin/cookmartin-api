@@ -182,6 +182,17 @@ public class TriviaRepository : ITriviaRepository
         await writeDb.ExecuteAsync("trivia.stp_RemovePlayer", parameters);
     }
 
+    public async Task UpdatePlayerAsync(IWriteDb writeDb, Guid playerId, Guid deviceToken, string name, string avatar)
+    {
+        var parameters = new DynamicParameters();
+        parameters.Add("@PlayerId",    playerId);
+        parameters.Add("@DeviceToken", deviceToken);
+        parameters.Add("@Name",        name);
+        parameters.Add("@Avatar",      avatar);
+
+        await writeDb.ExecuteAsync("trivia.stp_UpdatePlayer", parameters);
+    }
+
     public async Task RotateDeviceTokenAsync(IWriteDb writeDb, Guid playerId, Guid deviceToken, string avatar)
     {
         var parameters = new DynamicParameters();

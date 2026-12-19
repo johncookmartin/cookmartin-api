@@ -25,6 +25,7 @@ public interface ITriviaRepository
     Task<PlayerDto?> GetPlayerByNameAsync(string name);
     Task<IEnumerable<PlayerDto>> GetPlayersAsync();
     Task RemovePlayerAsync(IWriteDb writeDb, Guid playerId);
+    Task UpdatePlayerAsync(IWriteDb writeDb, Guid playerId, Guid deviceToken, string name, string avatar);
     Task RotateDeviceTokenAsync(IWriteDb writeDb, Guid playerId, Guid deviceToken, string avatar);
     Task UpsertAnswerAsync(IWriteDb writeDb, Guid playerId, Guid deviceToken, int slideId, string value);
     Task<IEnumerable<AnswerDto>> GetAnswersAsync(int gameId);

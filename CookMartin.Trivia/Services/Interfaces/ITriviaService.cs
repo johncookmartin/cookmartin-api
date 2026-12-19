@@ -25,6 +25,7 @@ public interface ITriviaService
     Task SetMediaStatusAsync(int position, string status);
 
     Task<JoinResult> JoinAsync(string name, string avatar, bool confirmRejoin);
+    Task UpdatePlayerAsync(Guid playerId, Guid deviceToken, string name, string avatar);
     Task SaveAnswerAsync(Guid playerId, Guid deviceToken, int slideId, string value);
     Task<PlayerState> GetPlayerStateAsync(Guid playerId, Guid deviceToken);
 
